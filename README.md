@@ -2,9 +2,25 @@
 
 两只手各持一个数字，碰一碰对方的数字，取和的个位数。用新数字组合枪弹、击破护盾，或在回合结束时发动暗枪。最后一名存活的玩家获胜。
 
-**v0.1.0** 已实现 2～4 人规则引擎、电脑策略和命令行试玩。正式浏览器牌桌安排在 v0.2。已有的 [手榴弹美术预览](preview/index.html) 只演示一个场景。
+**v0.2.0** 支持浏览器本地对战。2～4 个座位可以自由搭配真人和三档电脑。所有真人在同一设备轮流操作，也可以让电脑互相对战。
 
-## 试玩
+## 浏览器试玩
+
+已拿到离线版时，直接用浏览器打开 `NUMBAT.html`。从源码生成离线版时，在项目根目录使用 Node.js 22 运行以下命令，无需安装第三方依赖。
+
+```sh
+npm run build
+```
+
+打开生成的 `dist/NUMBAT.html`，也可以把这一个文件复制到另一台设备。修改源码后重新运行构建即可更新。源文件 [index.html](index.html) 使用 ES 模块，适合在静态网站中访问。根目录及 `client/`、`shared/` 使用相对路径，可放到 GitHub Pages 的项目子目录。历史目录 `preview/` 仅用于查看早期手榴弹演示。
+
+1. 设置人数、名称、操控方式和先手。默认是玩家 1 对战普通电脑。
+2. 先选自己的一张数字牌，再点击高亮目标。工具 4 还可以碰自己的另一只手。点“取消选择”或按 Esc 可以撤销尚未提交的选牌。
+3. 枪弹配对时会显示射击按钮。需要选敌时点击高亮玩家，只剩一个合法目标会自动选中。暗枪可选择跳过。
+4. 点击底部战斗记录浏览整局事件。查看规则、查看记录或切到后台时电脑暂停。可切换深浅配色、开关音效。
+5. 胜负确定后可以查看终局牌面、再来一局或返回开局设置。当前版本仅在页面内保留对局，刷新或关闭页面会丢失进度。
+
+## 命令行试玩
 
 在项目根目录使用 Node.js 22 运行，无需安装第三方依赖。默认是你对战一名普通电脑。
 
@@ -55,6 +71,13 @@ game = restartGame(game);
 
 | 文件 | 用途 |
 | --- | --- |
+| [index.html](index.html) | 网页入口 |
+| [client/app.js](client/app.js) | 开局设置、操作、弹窗和电脑自动行动 |
+| [client/presentation.js](client/presentation.js) | 牌面、目标提示和事件说明 |
+| [client/layout.css](client/layout.css) | 手机、平板和桌面布局 |
+| [client/arena.css](client/arena.css)、[client/art.js](client/art.js) | 独立主题、动画、矢量图标和插画 |
+| [client/audio.js](client/audio.js) | 浏览器合成音效 |
+| [scripts/build.js](scripts/build.js) | 生成单文件离线版 |
 | [shared/config.js](shared/config.js) | 人数、初始生命、伤害、治疗等配置 |
 | [shared/engine.js](shared/engine.js) | 创建对局、枚举操作、回合和响应顺序 |
 | [shared/rules.js](shared/rules.js) | 数字变化、攻击、消耗、护盾与胜负 |

@@ -56,7 +56,7 @@ if (types.some(t => !CONTROLLERS.includes(t)) || types.length < 2 || types.lengt
 } else {
   let game = createGame({ seats: types.map(controller => ({ controller })) });
   const io = createInterface({ input: stdin, output: stdout });
-  console.log('NUMBAT v0.1　* 表示能力已用。输入 q 退出。');
+  console.log('NUMBAT　* 表示能力已用。输入 q 退出。');
   let printed = 0;
   try {
     while (true) {

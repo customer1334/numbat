@@ -1,0 +1,95 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createGame, legalActions, applyAction } from '../shared/engine.js';
+import { interaction, promptView, playerView, eventText, feedback, ruleBook } from '../client/presentation.js';
+
+function table(...pairs) {
+  const game = createGame({ seats: pairs.map(() => ({})) });
+  pairs.forEach((pair, i) => pair.forEach((value, hand) => game.players[i].hands[hand].value = value));
+  return game;
+}
+const view = (g, selection = null) => interaction(g, legalActions(g), selection);
+const text = (g, ui = view(g)) => promptView(g, ui, legalActions(g));
+const play = (g, type, target) => applyAction(g, legalActions(g).find(a => a.type === type && a.target === target));
+
+test('触碰只能先选自己，工具可自碰，失效的手牌仍可用来加法', () => {
+  const g = table([4, 5], [5, 1], [2, 4]);
+  g.players[0].hands[1].abilityUsed = true;
+  assert.equal(view(g).handFor(1, 0), undefined);
+  assert.deepEqual(view(g).handFor(0, 1), { type: 'select', hand: 1 });
+  const ui = view(g, { type: 'touch', hand: 0 });
+  assert.equal(ui.handFor(0, 1).type, 'touch');
+  assert.equal(ui.handFor(0, 0).type, 'select');
+  assert.equal(ui.handFor(1, 1).type, 'touch');
+  const next = applyAction(g, ui.handFor(0, 1));
+  assert.match(text(next), /钩子/);
+  assert.equal(view(next).targetFor(2).type, 'target');
+  assert.equal(view(next).handFor(0, 0), undefined);
+  assert.ok(!view(next).targetFor(0));
+});
+
+test('射击只在有枪有弹时出现，瞄准以后只允许选存活对手', () => {
+  const g = table([2, 7], [2, 1], [3, 5], [4, 2]);
+  g.players[1].hp = 0;
+  assert.match(text(g), /shoot-1/);
+  const ui = view(g, { type: 'shoot', hand: 1 });
+  assert.equal(ui.handFor(0, 0), undefined);
+  assert.ok(!ui.targetFor(0) && !ui.targetFor(1));
+  const next = applyAction(g, ui.targetFor(3));
+  assert.equal(next.players[3].hp, 3);
+  assert.doesNotMatch(text(next), /shoot-/);
+  assert.match(playerView(next, view(next), next.players[0], 0), /已用尽/);
+});
+
+test('双手枪响应可选左右，目标不受当前回合座位限制', () => {
+  const g = play(table([1, 1], [8, 8], [1, 1]), 'touch', 2);
+  assert.equal(g.turn, 0);
+  assert.equal(g.prompt.actor, 1);
+  assert.match(text(g), /ambush-0/);
+  assert.match(text(g), /ambush-1/);
+  assert.match(text(g), /跳过/);
+  const ui = view(g, { type: 'ambush', hand: 1 });
+  const next = applyAction(g, ui.targetFor(0));
+  assert.equal(next.players[1].hands[1].abilityUsed, true);
+  assert.equal(next.players[1].hands[0].abilityUsed, false);
+  assert.equal(next.prompt.phase, 'main');
+});
+
+test('电脑决策时不提供可操作手牌或射击按钮', () => {
+  const g = table([8, 1], [7, 1], [3, 1]);
+  g.players[0].controller = 'hard';
+  assert.equal(view(g).handFor(0, 0), undefined);
+  assert.doesNotMatch(text(g), /data-command/);
+  const next = play(g, 'shoot', 1);
+  assert.doesNotMatch(text(next), /data-command/);
+});
+
+test('玩家名字在开局、目标和获胜界面上作为纯文本处理', () => {
+  const g = table([9, 1], [1, 2], [4, 5]);
+  g.players[0].name = '<i>"&</i>';
+  assert.doesNotMatch(text(g), /<i>/);
+  const pick = play(g, 'touch', 1);
+  assert.match(text(pick), /手榴弹/);
+  assert.doesNotMatch(playerView(pick, view(pick), pick.players[0], 0), /<i>/);
+  assert.match(playerView(pick, view(pick), pick.players[0], 0), /等待选敌/);
+  const duel = table([9, 1], [1, 2]);
+  duel.players[0].name = g.players[0].name;
+  duel.players[1].hp = 3;
+  const end = play(duel, 'touch', 1);
+  assert.match(text(end), /&lt;i&gt;.*获胜/);
+  assert.match(text(end), /再来一局/);
+  assert.equal(view(end).handFor(0, 0), undefined);
+});
+
+test('战斗记录和即时反馈覆盖伤害、治疗、破盾及淘汰', () => {
+  const g = table([9, 1], [1, 2]);
+  g.players[1].hp = 3;
+  const end = play(g, 'touch', 1);
+  const log = end.log.map(e => eventText(end, e));
+  assert.match(log.join(' '), /9 \+ 1 → 0.*手榴弹.*淘汰.*获胜/);
+  assert.match(feedback(end.log, 1), /手榴弹 −3/);
+  assert.match(feedback(play(table([4, 2], [5, 5]), 'touch', 1).log, 1), /破盾 ×2/);
+  assert.match(feedback(play(table([7, 2], [5, 2]), 'shoot', 1).log, 1), /挡住双弹射击/);
+  assert.match(feedback(play(table([4, 2], [2, 2]), 'touch', 1).log, 0), /药酒 \+1/);
+  assert.equal(ruleBook().match(/class="guide /g).length, 11);
+});

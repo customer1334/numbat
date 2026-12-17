@@ -1,0 +1,268 @@
+* { box-sizing:border-box }
+[hidden] { display:none !important }
+body,h1,h2,p,ol { margin:0 }
+body { min-height:100vh;min-height:100svh;display:flex;flex-direction:column }
+button,select,input { min-width:0;padding:9px 14px;min-height:42px }
+button,select { touch-action:manipulation }
+button,.brand,.line,nav,header,.row,.name,.pair,.identity,.buttons,.dialog-head,.card-text,#count,.guide {
+  display:flex;align-items:center;gap:10px;
+}
+button { justify-content:center }
+svg { display:block }
+.icon { width:19px;height:19px;flex:none }
+header { border-bottom:1px solid var(--line);padding:12px 4vw;gap:14px;flex:none }
+.brand i { width:25px;height:18px }
+nav { margin-left:auto }
+nav button { font-size:14px;gap:7px }
+#sound,#theme,#close { width:42px;padding:0 }
+main { flex:1 }
+#lobby {
+  margin:auto;display:grid;width:min(1120px,94vw);align-items:center;
+  grid-template-columns:minmax(0,1.15fr) minmax(360px,1fr);gap:clamp(32px,7vw,110px);padding:40px 16px;
+}
+.poster { text-align:center;padding-bottom:18px }
+#illustration svg { width:100% }
+.poster h1 { margin:10px 0 12px }
+.poster p { font-size:16px }
+#setup { padding:clamp(24px,3vw,40px);width:100%;max-width:460px;justify-self:center }
+h2 { font-size:24px }
+#setup h2 { margin-bottom:24px }
+.line { justify-content:space-between;font-weight:600 }
+#count { gap:6px }
+#count button { padding:7px 16px;min-height:38px;font-size:14px }
+.labels { margin:26px 0 10px;display:grid;grid-template-columns:1fr 126px;font-size:13px }
+.row { margin-bottom:12px }
+.row input { flex:1;width:0 }
+.row select,.line select { width:126px }
+.row input,.row select,.line select { font-size:16px;height:44px;padding-inline:10px }
+#roster { margin-bottom:24px }
+#start { width:100%;min-height:52px;margin-top:28px;font-size:17px }
+#file-help { margin-top:14px }
+.avatar { display:grid;place-items:center;flex:none;width:40px;height:40px }
+.avatar svg { width:67% }
+#match { display:flex;flex-direction:column }
+#field {
+  position:relative;isolation:isolate;display:grid;flex:1;width:min(1160px,97%);margin:auto;
+  grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;place-items:center;align-content:center;padding:20px 0;
+}
+.scope { position:absolute;z-index:-1;width:min(69vw,78vh);aspect-ratio:1 }
+.scope:before,.scope:after { content:"";position:absolute;inset:6% }
+.scope:after { inset:19% }
+#seats { display:contents }
+.seat { position:relative;width:min(100%,clamp(268px,38vh,340px));padding:14px }
+.seat[data-seat="0"] { grid-area:3/2 }
+.seat[data-seat="1"] { grid-area:2/1 }
+.seat[data-seat="2"] { grid-area:1/2 }
+.seat[data-seat="3"] { grid-area:2/3 }
+[data-count="2"] .seat[data-seat="1"] { grid-area:1/2 }
+[data-count="2"] .seat { width:min(100%,380px) }
+[data-count="3"] { grid-template-columns:repeat(4,minmax(0,1fr)) }
+[data-count="3"] [data-seat="1"] { grid-area:1/1/2/3;justify-self:end }
+[data-count="3"] [data-seat="2"] { grid-area:1/3/2/5;justify-self:start }
+[data-count="3"] [data-seat="0"] { grid-area:3/2/4/4 }
+#field[data-count="3"] #prompt { grid-area:2/2/3/4 }
+.details { flex:1;min-width:0 }
+.name { font-size:16px;line-height:1.2;gap:8px }
+.name b { overflow:hidden;text-overflow:ellipsis;white-space:nowrap }
+.name span { font-size:12px;flex:none }
+.name small { margin-left:auto }
+.health { display:flex;gap:4px;margin-top:6px }
+.health i { height:5px;flex:1 }
+.pair { margin-top:12px }
+.card {
+  flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;
+  padding:8px 3px;border-radius:10px;
+}
+.digit { font-size:clamp(46px,7.7vh,84px) }
+.card-text { font-size:14px;gap:6px }
+.card-text .icon { width:17px;height:17px }
+.card small { font-size:12px }
+.aim-button { position:absolute;inset:0;width:100%;height:100% }
+.aim-button .icon { width:32px;height:32px;padding:4px;position:absolute;top:12px;left:16px }
+#prompt {
+  grid-area:2/2;display:flex;flex-direction:column;justify-content:center;text-align:center;
+  max-width:100%;min-width:0;min-height:172px;padding:8px 0;overflow-wrap:anywhere;
+}
+#prompt h2 { font-size:clamp(22px,3vh,32px);margin:6px auto }
+#prompt h2 .icon,#prompt em .icon { display:inline-block;vertical-align:middle;margin-right:7px;width:1em;height:1em }
+#prompt em { font:600 14px var(--font) }
+#prompt p { font-size:14px }
+.buttons { justify-content:center;flex-wrap:wrap;margin-top:14px;gap:8px }
+#history {
+  border:0;border-top:1px solid var(--line);border-radius:0;justify-content:space-between;text-align:left;
+  font-size:14px;padding:14px 4vw;min-height:56px;
+}
+#history b { flex:none }
+#history:active { transform:none }
+#latest { overflow-wrap:anywhere;font-weight:400 }
+.feedback { position:absolute;left:50%;top:38%;transform:translateX(-50%);padding:7px 12px;
+  font-size:15px;width:max-content;max-width:97%;text-align:center;z-index:1 }
+dialog { padding:0;width:min(500px,94vw);max-height:85svh }
+dialog[open] { display:flex;flex-direction:column }
+.dialog-head { justify-content:space-between;padding:16px 24px;border-bottom:1px solid var(--line) }
+.dialog-head h2 { font-size:20px }
+#content { padding:20px 24px;overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere }
+#content>p { margin-bottom:16px;line-height:1.7 }
+#content>p b { color:var(--ink) }
+.guide { border-top:1px solid var(--line);align-items:flex-start;gap:16px;padding:12px 0 }
+.guide .icon { width:26px;height:26px }
+.guide p { font-size:14px;line-height:1.6;margin-top:3px }
+ol { padding:0;list-style:none }
+li { display:flex;gap:15px;align-items:baseline;padding:6px 0 }
+li small { flex:none;min-width:24px }
+.event-turn { border-top:1px solid var(--line);margin-top:6px;padding-top:12px }
+@media(min-width:761px) and (max-height:800px) {
+  header { padding-block:8px }
+  #field { gap:6px;padding:10px 0 }
+  .seat { padding:10px }
+  .seat .avatar { width:32px;height:32px }
+  .aim-button .icon { top:10px;left:10px }
+  .pair { margin-top:8px }
+  .card { padding:5px 3px }
+  .digit { font-size:clamp(36px,7vh,54px) }
+  #history { min-height:44px;padding-block:9px }
+  #prompt { padding:6px 0;min-height:154px }
+}
+@media(max-width:900px) {
+  #lobby { gap:18px }
+  #setup { padding:24px }
+  .buttons button { padding-inline:10px }
+  nav { gap:6px }
+  .seat { padding:10px }
+  .aim-button .icon { left:12px }
+  #prompt h2 { font-size:22px }
+}
+@media(max-width:760px) {
+  header { padding:10px 14px;gap:8px }
+  .brand { font-size:19px }
+  .brand i { width:20px;height:15px }
+  .version,nav span { display:none }
+  nav button,#sound,#theme { width:38px;min-height:38px;padding:0 }
+  #lobby { width:100%;display:flex;flex-direction:column;justify-content:center;gap:20px;padding:18px 14px 30px }
+  .poster { padding:0 }
+  .poster h1 { margin:0 0 4px;font-size:30px }
+  .poster p { font-size:13px }
+  #illustration svg { width:clamp(175px,31vh,260px);margin:auto }
+  #setup { padding:21px }
+  #setup h2 { font-size:20px;margin-bottom:16px }
+  #count button { padding:6px 12px }
+  .labels { margin:18px 0 8px }
+  .labels { grid-template-columns:1fr 115px }
+  .row select,.line select { width:115px }
+  .row { gap:7px;margin-bottom:9px }
+  #roster { margin-bottom:18px }
+  #start { margin-top:20px;min-height:48px }
+  #field,#field[data-count="3"] { grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:min(96%,550px);padding:14px 0 }
+  .scope { width:95% }
+  .seat { padding:10px;width:min(100%,272px) }
+  .seat[data-seat="0"] { grid-area:4/1/5/3 }
+  .seat[data-seat="1"],#field[data-count="3"] [data-seat="1"] { grid-area:2/1 }
+  .seat[data-seat="2"],[data-count="2"] .seat[data-seat="1"] { grid-area:1/1/2/3 }
+  .seat[data-seat="3"],#field[data-count="3"] [data-seat="2"] { grid-area:2/2 }
+  #field[data-count="3"] [data-seat="0"] { grid-area:4/1/5/3 }
+  [data-count="2"] .seat { width:min(100%,300px) }
+  #prompt,#field[data-count="3"] #prompt { grid-area:3/1/4/3;padding:5px 0;min-height:140px }
+  #prompt h2 { margin:4px auto;font-size:22px }
+  #prompt p { font-size:13px }
+  .buttons { margin-top:9px }
+  .seat .avatar { width:30px;height:30px }
+  .aim-button .icon { left:9px;top:9px }
+  .pair { gap:6px;margin-top:8px }
+  .identity { gap:7px }
+  .name { font-size:14px;gap:4px }
+  .name small,.name span { font-size:11px }
+  .health { margin-top:3px;gap:3px }
+  .health i { height:4px }
+  .digit { font-size:clamp(40px,6vh,62px) }
+  .card { padding:6px 2px;gap:1px }
+  .card-text { gap:4px;font-size:13px }
+  .card-text .icon { width:15px;height:15px }
+  #history { font-size:13px;min-height:54px;padding:10px 14px }
+  [data-count="4"] .seat,[data-count="3"] .seat:not([data-seat="0"]) { padding:8px }
+  :is([data-count="4"],[data-count="3"]) .digit { font-size:clamp(34px,5.3vh,52px) }
+  :is([data-count="4"],[data-count="3"]) .card { padding:3px 1px }
+  .feedback { font-size:13px }
+}
+@media(max-width:480px) {
+  [data-count="3"] .seat:not([data-seat="0"]) .avatar,
+  [data-count="4"] :is([data-seat="1"],[data-seat="3"]) .avatar { display:none }
+  .aim-button .icon { left:calc(50% - 14px);top:44%;width:28px;height:28px }
+  .card small { font-size:11px }
+  .name span { font-size:10px }
+  .dialog-head,#content { padding:15px }
+}
+@media(max-width:380px) {
+  .brand { font-size:16px;gap:5px }
+  .brand i { width:14px }
+  header { padding-inline:9px }
+  nav { gap:3px }
+  nav button,#sound,#theme { width:35px;min-height:36px }
+  #setup { padding:16px }
+  #count button { padding-inline:9px }
+  #field { gap:7px }
+  .card-text { font-size:12px;gap:2px }
+  .card-text .icon { width:12px }
+  .name { font-size:13px }
+  .row .avatar { width:32px;height:32px }
+}
+@media(max-height:740px) and (max-width:760px) {
+  #illustration svg { width:138px }
+  #lobby { gap:12px;padding-block:12px }
+  #field { gap:6px;padding-block:8px }
+  #prompt { padding:4px 0 }
+  .digit { font-size:34px }
+  .card { padding:3px }
+  .pair { margin-top:5px }
+}
+@media(orientation:landscape) and (max-height:540px) and (min-width:540px) {
+  .scope { width:min(65vw,74vh) }
+  header { padding:5px 15px }
+  nav button,#sound,#theme { min-height:34px }
+  #lobby { display:grid;grid-template-columns:1fr 1.3fr }
+  #illustration svg { width:85% }
+  .poster h1 { font-size:26px }
+  .poster p { font-size:13px }
+  #field,#field[data-count="3"] { width:min(96%,1050px);grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:10px 0 }
+  #field[data-count] .seat[data-seat="0"] { grid-area:2/3 }
+  #field[data-count] .seat[data-seat="1"] { grid-area:2/1 }
+  #field[data-count] .seat[data-seat="2"] { grid-area:1/1 }
+  #field[data-count] .seat[data-seat="3"] { grid-area:1/3 }
+  #field[data-count="2"] .seat[data-seat="0"] { grid-area:1/3/3/4 }
+  #field[data-count="2"] .seat[data-seat="1"] { grid-area:1/1/3/2 }
+  #field #prompt,#field[data-count="3"] #prompt { grid-area:1/2/3/3 }
+  #field .digit { font-size:32px }
+  #field .seat { padding:7px }
+  .card { padding:2px }
+  .pair { margin-top:5px }
+  .card small,.name span { font-size:11px }
+  .name { font-size:14px }
+  .avatar { width:30px;height:30px }
+  .aim-button .icon { left:6px;top:6px }
+  #history { padding-block:6px;min-height:36px }
+}
+@media(max-height:680px) and (max-width:539px),
+       (orientation:landscape) and (max-height:380px) {
+  header { padding-block:4px }
+  #field { gap:5px;padding-block:5px }
+  #field .seat { padding:6px }
+  #field .avatar { width:24px;height:24px }
+  #field .identity { gap:5px }
+  #field .card { padding:1px;gap:0 }
+  #field .digit { font-size:29px }
+  .card-text { font-size:12px }
+  #field .card small { font-size:11px }
+  .pair { margin-top:5px }
+  #field #prompt { min-height:118px;padding:0 }
+  #prompt h2 { font-size:18px;margin-block:2px }
+  #prompt em,#prompt p { font-size:12px }
+  #prompt .buttons { margin-top:5px;gap:4px }
+  #prompt button { min-height:38px;padding:5px 8px;font-size:13px }
+  #history { padding-block:5px;min-height:38px }
+  #latest { white-space:nowrap;overflow:hidden;text-overflow:ellipsis }
+}
+@media(orientation:landscape) and (max-height:340px) {
+  #field { gap:4px;padding:2px 0 }
+  #history { min-height:30px;padding-block:4px }
+  #field #prompt { font-size:12px }
+  #field .avatar { display:none }
+}

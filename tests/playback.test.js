@@ -43,15 +43,24 @@ test('双拳在下一回合逐拳显示，第一拳破盾，第二拳扣血', ()
   assert.match(caption(scenes[2], false), /右拳/);
 });
 
-test('双弹射击只结算一次，被挡也会消耗弹药，暗枪单独展示', () => {
-  const scenes = run(duel([7, 2], [5, 5]), 'shoot');
-  assert.equal(scenes.length, 1);
-  assert.equal(scenes[0].kind, 'double');
-  assert.match(caption(scenes[0], false), /冲锋枪射击/);
-  assert.equal(scenes[0].players[0].hands[1].abilityUsed, true);
-  assert.equal(scenes[0].players[1].hp, 5);
-  const gun = duel([8, 1], [5, 2]);
-  const next = applyAction(gun, legalActions(gun).find(a => a.type === 'shoot'));
+test('双弹依次播放，碰数时已耗弹，首发破盾后次发才扣血', () => {
+  const scenes = run(duel([2, 2], [5, 4]));
+  assert.deepEqual(scenes.map(s => s.kind), ['add', 'double', 'double']);
+  assert.match(caption(scenes[0], true), /自动射击/);
+  assert.match(caption(scenes[1], false), /冲锋枪射击.*第 1 发/);
+  assert.match(caption(scenes[1], true), /第 1 发.*挡住/);
+  assert.match(caption(scenes[2], true), /第 2 发.*扣除 1/);
+  assert.ok(scenes.every(s => s.players[0].hands[1].abilityUsed));
+  assert.deepEqual(scenes.map(s => s.players[1].hands[0].abilityUsed), [false, true, true]);
+  assert.deepEqual(scenes.map(s => s.players[1].hp), [5, 5, 4]);
+});
+
+test('手枪获得时先普通射击，再单独播放暗枪或跳过', () => {
+  const gun = duel([3, 1], [5, 2]);
+  const [add, shot] = run(gun);
+  assert.equal(add.players[0].hands[1].abilityUsed, true);
+  assert.match(caption(shot, false), /手枪射击/);
+  const next = applyAction(gun, legalActions(gun)[0]);
   assert.equal(run(next, 'skip')[0].kind, 'skip');
   const [scene] = run(next, 'ambush');
   assert.equal(scene.kind, 'ambush');

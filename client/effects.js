@@ -207,11 +207,8 @@ export function drawScene(canvas, scene, time) {
       c.translate(-recoil, 0);
       weapon(c, kind, gun, p);
     });
-    for (const delay of kind === 'double' ? [0, 0.18] : [0]) {
-      if (p <= delay) continue;
-      const t = (p - delay) / (kind === 'double' ? 0.82 : 1);
-      if (t >= 1) continue;
-      at(c, point(t), tangent(t), scale, () => {
+    if (p > 0) {
+      at(c, point(p), tangent(p), scale, () => {
         line(c, -44, 0, -4, 0, '#ffb03699', 7);
         shape(c, 'M-13 -6H4Q20 0 4 6H-13Z', gold);
         line(c, -7, 0, 6, 0, white, 3);

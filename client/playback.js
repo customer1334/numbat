@@ -5,7 +5,7 @@ import { icon } from './art.js';
 export const thinkTime = { main: 1800, target: 1250, response: 1450 };
 const durations = {
   add: [320, 490, 820], heal: [160, 350, 900], skip: [0, 0, 850],
-  single: [450, 410, 1050], double: [450, 530, 1050], ambush: [560, 410, 1050],
+  single: [450, 410, 1050], double: [300, 350, 850], ambush: [560, 410, 1050],
   knife: [370, 480, 980], fist: [360, 410, 960], hook: [390, 550, 1050],
   grenade: [460, 780, 1300], eliminated: [0, 0, 1100], win: [0, 0, 1150],
 };
@@ -34,6 +34,7 @@ export function caption(scene, landed) {
     subject = e.target === e.actor ? from + ' · 自碰' : from + ' 触碰 ' + to;
     detail = landed ? (e.before === e.value ? '数字不变' : '获得' + cards[e.value][0]) :
       (e.hand ? '右手' : '左手') + '相加，取个位';
+    if (landed && e.autoShot) detail += ' · 自动射击';
   } else if (kind === 'skip') {
     title = '保留暗枪';
   } else if (kind === 'heal') {
@@ -48,10 +49,11 @@ export function caption(scene, landed) {
     subject = from + ' → ' + to;
     const weapon = gun ? hand.value : { knife: 3, fist: 0, hook: 9, grenade: 'grenade' }[kind];
     title = icon(weapon) + (gun && kind !== 'ambush' ? cards[weapon][0] + '射击' : title);
+    if (e.shot) title += ` · 第 ${e.shot} 发`;
     if (landed) {
       detail = e.type === 'damage' ? `命中 · 扣除 ${e.amount} 点生命` : feedback([e], e.target);
     } else {
-      detail = { double: '两发子弹', single: '一发子弹', ambush: '不耗弹，手枪失效',
+      detail = { double: '双弹连射', single: '一发子弹', ambush: '不耗弹，手枪失效',
         grenade: '无视盾牌', fist: e.hand ? '右拳' : '左拳', knife: '挥刀', hook: '抛钩' }[kind];
     }
   }

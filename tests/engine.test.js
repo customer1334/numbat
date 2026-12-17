@@ -18,7 +18,6 @@ const events = (game, type) => game.log.filter(e => e.type === type);
 const act = (g, type, fields = {}) =>
   applyAction(g, { step: g.step, actor: g.prompt.actor, type, ...fields });
 const touch = (g, hand = 0, target = 1, targetHand = 0) => act(g, 'touch', { hand, target, targetHand });
-const shoot = (g, hand = 0, target = 1) => act(g, 'shoot', { hand, target });
 const ambush = (g, hand, target) => act(g, 'ambush', { hand, target });
 const aim = (g, target) => act(g, 'target', { target });
 
@@ -132,36 +131,103 @@ test('工具组合得到钩子时自由选敌', () => {
   assert.deepEqual(hp(aim(hook, 2)), [5, 5, 4]);
 });
 
-test('穷举左右手枪弹配对，不能裸射、用空弹或用报废手枪', () => {
-  for (let a = 0; a < 10; a++) for (let b = 0; b < 10; b++) {
-    const game = position([a, b], [1, 1], [2, 2]);
+test('穷举碰数后的左右手组合，先得枪或先得弹均自动射击，选敌前已耗弹', () => {
+  for (let a = 0; a < 10; a++) for (let b = 0; b < 10; b++) for (const hand of [0, 1]) {
+    const pair = [a, b];
+    pair[hand] = (pair[hand] + 9) % 10;
+    const game = position(pair, [1, 1], [2, 2]);
+    assert.equal(options(game, 'shoot').length, 0);
+    const pending = touch(game, hand);
     const valid = ['71', '72', '81', '17', '27', '18'].includes('' + a + b);
-    assert.equal(options(game, 'shoot').length, valid ? 2 : 0);
+    assert.equal(['single', 'double'].includes(pending.prompt.effect), valid);
     if (!valid) continue;
     const gun = a >= 7 ? 0 : 1;
-    const next = shoot(game, gun, 2);
+    assert.equal(pending.prompt.hand, gun);
+    assert.deepEqual(used(pending), [gun === 1, gun === 0]);
+    assert.deepEqual(digits(pending), [a, b]);
+    assert.deepEqual(hp(pending), [5, 5, 5]);
+    assert.deepEqual(legalActions(pending).map(x => x.type), ['target', 'target']);
+    assert.throws(() => act(pending, 'skip'));
+    assert.throws(() => act(pending, 'shoot', { hand: gun, target: 2 }));
+    const next = aim(JSON.parse(JSON.stringify(pending)), 2);
     assert.deepEqual(hp(next), [5, 5, 5 - Math.min(a, b)]);
-    assert.deepEqual(used(next), [gun === 1, gun === 0]);
-    assert.deepEqual(digits(next), [a, b]);
-    game.players[0].hands[1 - gun].abilityUsed = true;
-    assert.throws(() => shoot(game, gun));
+    assert.deepEqual(used(next), used(pending));
+    assert.equal(next.prompt.phase, Math.max(a, b) === 8 ? 'response' : 'main');
   }
 });
 
-test('双弹是一次伤害，仅消耗一面盾，空弹仍可参与加法', () => {
-  const game = shoot(position([7, 2], [5, 5]));
-  assert.deepEqual(hp(game), [5, 5]);
-  assert.deepEqual(used(game, 1), [true, false]);
-  assert.deepEqual(used(game), [false, true]);
-  const back = touch(game, 1, 0);
-  assert.throws(() => shoot(back));
-  assert.deepEqual(digits(touch(back, 1)), [7, 7]);
+test('新枪不能发射已用弹药，已用手枪不能发射新弹药', () => {
+  for (const [pair, operand] of [[[6, 1], 1], [[6, 2], 1], [[6, 1], 2], [[9, 8], 2]]) {
+    const game = position(pair, [operand, 4]);
+    game.players[0].hands[1].abilityUsed = true;
+    const next = touch(game);
+    assert.deepEqual(hp(next), [5, 5]);
+    assert.deepEqual(used(next), [false, true]);
+    assert.equal(next.prompt.phase, digits(next)[0] === 8 ? 'response' : 'main');
+  }
+});
+
+test('7 碰得单弹立即击发，枪保留，已用子弹变为双弹时再次自动射击', () => {
+  const single = touch(position([7, 9], [2, 1]), 1);
+  assert.deepEqual(hp(single), [5, 4]);
+  assert.deepEqual(used(single), [false, true]);
+  assert.equal(single.turn, 1);
+  const back = touch(single, 0, 0);
+  const double = touch(back, 1, 1, 1);
+  assert.deepEqual(digits(double), [7, 2]);
+  assert.deepEqual(used(double), [false, true]);
+  assert.deepEqual(hp(double), [4, 2]);
+});
+
+test('工具自碰 7 得到 1 时立即开火，击杀后不再询问暗枪', () => {
+  const game = position([4, 7], [8, 4]);
+  game.players[1].hp = 1;
+  const end = touch(game, 0, 0, 1);
+  assert.deepEqual(digits(end), [1, 7]);
+  assert.deepEqual(used(end), [true, false]);
+  assert.equal(end.winner, 0);
+  assert.equal(end.prompt, null);
+  assert.deepEqual(end.log.map(e => e.type), ['turn', 'add', 'damage', 'eliminated', 'win']);
+});
+
+test('双弹逐发结算，无盾扣两点，单盾破盾扣一点，双盾各挡一发', () => {
+  for (const [defense, remaining, shields] of [
+    [[4, 4], 3, []], [[5, 4], 4, [0]], [[4, 5], 4, [1]], [[5, 5], 5, [0, 1]],
+  ]) {
+    const next = touch(position([7, 12 - defense[0]], defense), 1);
+    const hits = next.log.filter(e => e.effect === 'double');
+    assert.deepEqual(hits.map(e => e.shot), [1, 2]);
+    assert.deepEqual(hits.flatMap(e => e.shields ?? []), shields);
+    assert.deepEqual(hits.map(e => e.type), [0, 1].map(i => i < shields.length ? 'block' : 'damage'));
+    assert.deepEqual(hp(next), [5, remaining]);
+    assert.deepEqual(used(next, 1), [shields.includes(0), shields.includes(1)]);
+    assert.deepEqual(used(next), [false, true]);
+    assert.equal(next.turnNumber, 2);
+  }
+});
+
+test('首发淘汰即停止，不转移剩余子弹或重复结算胜负', () => {
+  for (const pairs of [[[6, 2], [1, 1]], [[6, 2], [1, 1], [4, 4]]]) {
+    const game = position(...pairs);
+    game.players[1].hp = 1;
+    const pending = touch(game);
+    const end = pairs.length === 2 ? pending : aim(pending, 1);
+    assert.equal(events(end, 'damage').length, 1);
+    assert.equal(events(end, 'eliminated').length, 1);
+    assert.equal(end.winner, pairs.length === 2 ? 0 : null);
+    assert.deepEqual(used(end), [false, true]);
+    if (pairs.length === 3) {
+      assert.equal(end.turn, 2);
+      assert.equal(end.players[2].hp, 5);
+    }
+  }
 });
 
 test('小刀和暗枪可被盾挡，普通射击后可立即暗枪，暗枪后手枪报废', () => {
   const knife = touch(position([2, 4], [1, 5]));
   assert.deepEqual(used(knife, 1), [false, true]);
-  const shot = shoot(position([8, 1], [5, 5]));
+  const shot = touch(position([3, 1], [5, 5]));
+  assert.deepEqual(events(shot, 'block').map(e => e.effect), ['single']);
   assert.equal(shot.prompt.phase, 'response');
   assert.deepEqual(used(shot), [false, true]);
   const after = ambush(shot, 0, 1);
@@ -170,16 +236,18 @@ test('小刀和暗枪可被盾挡，普通射击后可立即暗枪，暗枪后�
   assert.deepEqual(hp(after), [5, 5]);
 });
 
-test('新得 8 可立即暗枪，不耗弹，下一回合仍不能射击', () => {
-  const response = touch(position([6, 1], [2, 4]));
+test('8 不能发射双弹，暗枪不耗弹，之后碰得 1 也不能射击', () => {
+  const response = touch(position([6, 2], [2, 9]));
   assert.equal(response.prompt.phase, 'response');
   const fired = ambush(response, 0, 1);
   assert.deepEqual(used(fired), [true, false]);
   assert.deepEqual(hp(fired), [5, 4]);
   const back = touch(fired, 0, 0, 1);
-  assert.equal(back.prompt.phase, 'main');
-  assert.throws(() => shoot(back));
-  assert.deepEqual(digits(touch(back)), [1, 1]);
+  const next = touch(back, 1, 1, 1);
+  assert.deepEqual(digits(next), [8, 1]);
+  assert.deepEqual(used(next), [true, false]);
+  assert.deepEqual(hp(next), [5, 4]);
+  assert.equal(next.prompt.phase, 'main');
 });
 
 test('双手枪每阶段选一把，跳过可保留，顺时针从行动者开始并绕回', () => {
@@ -308,25 +376,22 @@ test('首拳淘汰后第二拳自动锁定唯一对手，已决胜则立即停�
 });
 
 test('暗枪被挡也失效，旧 8 离开再回来恢复普通射击及暗枪', () => {
-  const game = position([8, 1], [0, 5]);
-  game.players[1].hands[0].abilityUsed = true;
-  const after = ambush(touch(game), 0, 1);
+  const game = position([8, 4], [1, 5]);
+  const after = ambush(touch(game, 1), 0, 1); // 4 → 5，暗枪被对方盾牌挡住
   assert.deepEqual(used(after), [true, false]);
-  assert.deepEqual(used(after, 1), [true, true]);
-  const back = touch(after, 0, 0, 1);
-  assert.throws(() => shoot(back));
+  assert.deepEqual(used(after, 1), [false, true]);
+  const other = touch(after, 0, 0, 1); // 1 → 6
+  const ammo = touch(other, 1); // 5 → 1，手枪已失效
+  assert.deepEqual(used(ammo), [true, false]);
+  const back = touch(ammo, 0, 0, 1); // 6 → 7
   const knife = touch(back, 0, 1, 1);
   assert.deepEqual(digits(knife), [3, 1]);
-  const next = touch(knife, 0, 0, 1);
-  const restored = touch(next, 0, 1, 1);
-  assert.deepEqual(used(restored), [false, false]);
+  const next = touch(knife, 0, 0); // 7 → 0
+  const restored = touch(next, 0, 1, 1); // 3 → 8
+  assert.deepEqual(used(restored), [false, true]);
+  assert.deepEqual(events(restored, 'damage').map(e => e.effect), ['knife', 'single']);
   assert.equal(restored.prompt.phase, 'response');
-  const nextResponse = touch(act(restored, 'skip'), 0, 0, 1);
-  assert.deepEqual(nextResponse.prompt, { phase: 'response', actor: 0 });
-  assert.equal(options(nextResponse, 'shoot').length, 0);
-  const returnTurn = act(nextResponse, 'skip');
-  assert.equal(options(returnTurn, 'shoot').length, 1);
-  assert.deepEqual(used(shoot(returnTurn)), [false, true]);
+  assert.equal(options(restored, 'ambush').length, 1);
 });
 
 test('暗枪决胜时不再询问其他响应者，回合不递增', () => {
@@ -353,19 +418,19 @@ test('禁止越权、越阶段、伪造伤害和重复行动，拒绝操作不�
 
 test('旧弹药和盾牌离开原数字后再获得时恢复能力', () => {
   for (const digit of [1, 2, 5]) {
-    const game = position([digit, 7], [5, 2]);
+    const game = position([digit, 3], [5, 2]);
     game.players[0].hands[0].abilityUsed = true;
     let next = touch(game);
     assert.equal(digits(next)[0], (digit + 5) % 10);
     next = touch(next, 1, 0, 1);
     next = touch(next);
-    assert.deepEqual(digits(next), [digit, 7]);
+    assert.deepEqual(digits(next), [digit, 3]);
     assert.deepEqual(used(next), [false, false]);
   }
 });
 
 test('中途保存为 JSON 后仍可从暗枪响应继续，结果和日志相同', () => {
-  const game = touch(position([4, 1], [4, 2], [8, 2]));
+  const game = touch(position([4, 2], [4, 2], [8, 2]));
   const first = act(game, 'skip');
   const restored = JSON.parse(JSON.stringify(first));
   assert.deepEqual(restored.prompt, { phase: 'response', actor: 2 });

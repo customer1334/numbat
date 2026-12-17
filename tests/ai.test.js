@@ -37,11 +37,28 @@ test('困难电脑在 1 点生命时避开送给对手小刀的走法', () => {
   const g = createGame({ seats: [{ controller: 'hard' }, {}] });
   g.players[0].hp = 1;
   g.players[1].hands[1].value = 3;
+  g.players[1].hands[0].abilityUsed = true; // 排除 3 + 4 得 7 后自动射击的反击。
   // 碰 1 会给对方留下 1 + 2 的绝杀机会，碰 3 得到 4 可避开。
   const move = chooseAction(g, () => 0);
   assert.equal(move.targetHand, 1);
   const next = applyAction(g, move);
   assert.ok(legalActions(next).every(a => applyAction(next, a).winner !== 1));
+});
+
+test('普通和困难电脑会凑齐双弹，再选择能破盾击杀的对手', () => {
+  for (const controller of ['normal', 'hard']) {
+    const g = createGame({ seats: [{ controller }, {}, {}] });
+    g.players[0].hands[0].value = 7;
+    g.players[0].hands[1].value = 9;
+    g.players[1].hands[0].value = 3;
+    g.players[2].hands[0].value = 5;
+    g.players[2].hp = 1;
+    const pending = applyAction(g, chooseAction(g, () => 0));
+    assert.equal(pending.prompt.effect, 'double');
+    const result = applyAction(pending, chooseAction(pending, () => 0));
+    assert.equal(result.players[2].hp, 0);
+    assert.equal(result.players[2].hands[0].abilityUsed, true);
+  }
 });
 
 for (const controller of ['easy', 'normal', 'hard', 'mixed']) {

@@ -1,6 +1,6 @@
 import { applyAction, legalActions } from './engine.js';
 import { randomItem } from './config.js';
-import { canShoot, ready } from './rules.js';
+import { ready } from './rules.js';
 
 // 相对收益。同一张手牌已消耗时，不再计算对应能力的价值。
 function value(player) {
@@ -12,7 +12,6 @@ function value(player) {
     if (ready(h, 8)) score += 6;
     if (ready(h, 0)) score += 5;
   }
-  if (canShoot(hands[0], hands[1]) || canShoot(hands[1], hands[0])) score += 4;
   return score;
 }
 

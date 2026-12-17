@@ -1,17 +1,16 @@
 import { icon, avatar } from './art.js';
-import { RULES } from '../shared/config.js';
 
 export const controls = { human: '真人', easy: '简单电脑', normal: '普通电脑', hard: '困难电脑' };
 export const cards = [
   ['拳头', '每回合开始时攻击一次，每拳造成 1 点伤害。双拳可分开选敌。', '回合开始'],
-  ['子弹', '配合冲锋枪或手枪发射，造成 1 点伤害，也可与拳头组成手榴弹。', '弹药可用'],
-  ['双弹', '只能用冲锋枪发射，一次造成 2 点伤害。', '弹药可用'],
+  ['子弹', '与可用的冲锋枪或手枪配对时自动发射，造成 1 点伤害，也可与拳头组成手榴弹。', '弹药可用'],
+  ['双弹', '配合冲锋枪自动连射同一对手两发，每发 1 点伤害，一面盾牌只能挡一发。', '弹药可用'],
   ['小刀', '获得时任选一名对手，造成 1 点伤害。', '已结算'],
   ['工具', '可以主动触碰自己的另一只手，也可以触碰对手。', '可自碰'],
   ['盾牌', '自动抵挡一次普通伤害，随后失效。', '护盾可用'],
   ['药酒', '获得时回复 1 点生命，最多 6 点。', '已结算'],
-  ['冲锋枪', '发射另一手的子弹或双弹，武器可反复使用。', '可用 1 / 2'],
-  ['手枪', '可以发射 1。每回合结束时可打一次暗枪，造成 1 点伤害，不耗弹。暗枪后整把枪失效。', '暗枪可用'],
+  ['冲锋枪', '自动发射另一手的可用子弹或双弹，武器可反复使用。', '可用 1 / 2'],
+  ['手枪', '自动发射可用的 1，普通射击后仍可打暗枪。每回合结束时可打一次暗枪，造成 1 点伤害，不耗弹。暗枪后整把枪失效。', '可用 1 / 暗枪'],
   ['钩子', '获得时任选一名存活对手，摧毁其全部可用盾牌。若该对手没有可用盾牌，则造成 1 点伤害。', '已结算'],
 ];
 export const effects = { knife: '小刀', fist: '拳头', hook: '钩子', grenade: '手榴弹',
@@ -22,9 +21,9 @@ export const escape = s => String(s).replaceAll('&','&amp;').replaceAll('<','&lt
   .replaceAll('>','&gt;').replaceAll('"','&quot;');
 
 export function ruleBook() {
-  return `<p>每人以 5 点生命和两个 1 开局。每回合先结算拳头，再选择触碰或射击，最后按顺时针响应暗枪。最后一名存活玩家获胜。</p>
+  return `<p>每人以 5 点生命和两个 1 开局。每回合先结算拳头，再触碰一次并结算效果，最后按顺时针响应暗枪。最后一名存活玩家获胜。</p>
     <p><b>触碰</b>　选自己的一张牌，再选对手的一张牌。两数相加取个位，只改自己的牌。例如 7 碰 6 得到 3，可用小刀攻击任意对手。</p>
-    <p><b>射击</b>　枪和弹药必须同时可用。普通射击只消耗弹药。暗枪从当前回合玩家开始询问，每人每轮响应最多开一枪，也可跳过。</p>
+    <p><b>射击</b>　两手凑齐可用的 7 和 1、7 和 2 或 8 和 1 时自动射击，立即消耗弹药。若有多名对手，必须选一人。暗枪从当前回合玩家开始询问，每人每轮响应最多开一枪，也可跳过。</p>
     <p><b>能力恢复</b>　已用的数字仍可相加。必须先变成其他数字，再变回来才会恢复。加零不刷新效果。</p>
     <div class="guide grenade">${icon('grenade')}<div><b>0 + 1　手榴弹</b><p>两手同时持有可用的 0 和 1 时必须引爆，对一名对手造成 3 点穿盾伤害。两者同时耗尽，旧 0 不再出拳。</p></div></div>
     ${cards.map(([name, tip], n) => `<div class="guide n${n}">${icon(n)}<div><b>${n}　${name}</b><p>${tip}</p></div></div>`).join('')}`;
@@ -33,11 +32,11 @@ export function ruleBook() {
 export function eventText(game, e) {
   const who = game.players[e.actor]?.name;
   const victim = game.players[e.target]?.name;
-  const effect = effects[e.effect];
+  const effect = effects[e.effect] + (e.shot ? `第 ${e.shot} 发` : '');
   switch (e.type) {
     case 'turn': return `${who} 的回合`;
     case 'skip': return `${who} 保留暗枪`;
-    case 'add': return `${who} ${e.target === e.actor ? '自碰' : '触碰 ' + victim}　${e.before} + ${e.operand} → ${e.value} ${cards[e.value][0]}`;
+    case 'add': return `${who} ${e.target === e.actor ? '自碰' : '触碰 ' + victim}　${e.before} + ${e.operand} → ${e.value} ${cards[e.value][0]}${e.autoShot ? '，自动射击，弹药已用尽' : ''}`;
     case 'damage': return `${who} 用${effect}击中 ${victim}，扣除 ${e.amount} 点生命`;
     case 'heal': return e.amount ? `${who} 用药酒回复 ${e.amount} 点生命` : `${who} 的生命已满`;
     case 'block': return `${victim} 用盾牌挡住了 ${who} 的${effect}`;
@@ -65,7 +64,7 @@ export function interaction(game, actions, selection) {
   const human = prompt && game.players[prompt.actor].controller === 'human';
   const phase = prompt?.phase;
   const actor = prompt?.actor;
-  const targetMode = phase === 'target' || ['shoot', 'ambush'].includes(selection?.type);
+  const targetMode = phase === 'target' || selection?.type === 'ambush';
   const touches = actions.filter(a => a.type === 'touch');
   const options = human ? actions.filter(a => phase === 'target' ||
     (a.type === selection?.type && a.hand === selection?.hand)) : [];
@@ -139,11 +138,14 @@ export function promptView(game, ui, actions) {
   let controls = '';
   if (phase === 'target') {
     const effect = game.prompt.effect;
-    title = icon(effectIcons[effect]) + effects[effect] + ' · 选择对手';
-    hint = effect === 'hook' ? '摧毁全部盾牌，无盾则造成 1 点伤害' :
+    const weapon = effectIcons[effect] ?? game.players[actor].hands[game.prompt.hand].value;
+    title = icon(weapon) + effects[effect] + ' · 选择对手';
+    hint = effect === 'double' ? '连射同一对手两发，每发 1 点伤害' :
+      effect === 'single' ? '自动射击，造成 1 点伤害' :
+      effect === 'hook' ? '摧毁全部盾牌，无盾则造成 1 点伤害' :
       effect === 'grenade' ? '3 点穿盾伤害，消耗拳头和子弹' : '造成 1 点伤害';
-  } else if (selection?.type === 'shoot' || selection?.type === 'ambush') {
-    title = selection.type === 'shoot' ? '射击 · 选择对手' : '暗枪 · 选择对手';
+  } else if (selection?.type === 'ambush') {
+    title = '暗枪 · 选择对手';
     hint = '点击高亮的玩家';
   } else if (phase === 'response') {
     title = '是否发动暗枪？';
@@ -157,14 +159,6 @@ export function promptView(game, ui, actions) {
     const h = game.players[actor].hands[selection.hand];
     title = '选择触碰目标';
     hint = h.value === 4 ? '工具也可以触碰自己的另一只手' : `已选 ${h.value} · ${cards[h.value][0]}`;
-  }
-  if (phase === 'main' && (!selection || selection.type === 'touch')) {
-    const shot = actions.find(a => a.type === 'shoot');
-    if (shot) {
-      const ammo = game.players[actor].hands[1 - shot.hand].value;
-      controls += button('shoot-' + shot.hand, icon('cross') + '射击 · ' + RULES.damage[ammo === 1 ? 'single' : 'double'] + ' 点', true);
-      if (!selection) hint = '或用枪和子弹射击';
-    }
   }
   if (selection) controls += button('cancel', '取消选择');
   if (!human) {

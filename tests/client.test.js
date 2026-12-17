@@ -40,11 +40,14 @@ test('触碰对手获得钩子时，牌桌高亮所有合法目标，选敌后�
   assert.equal(next.players[1].hands[0].abilityUsed, false);
 });
 
-test('射击只在有枪有弹时出现，瞄准以后只允许选存活对手', () => {
-  const g = table([2, 7], [2, 1], [3, 5], [4, 2]);
-  g.players[1].hp = 0;
-  assert.match(text(g), /shoot-1/);
-  const ui = view(g, { type: 'shoot', hand: 1 });
+test('凑齐枪弹后立即耗弹，仅允许选存活对手，无法取消', () => {
+  const start = table([9, 7], [2, 1], [3, 5], [4, 2]);
+  start.players[1].hp = 0;
+  const g = play(start, 'touch', 2);
+  assert.match(text(g), /双弹射击 · 选择对手/);
+  assert.doesNotMatch(text(g), /取消|跳过|shoot-/);
+  const ui = view(g);
+  assert.match(playerView(g, ui, g.players[0], 0), /已用尽.*等待选敌/s);
   assert.equal(ui.handFor(0, 0), undefined);
   assert.ok(!ui.targetFor(0) && !ui.targetFor(1));
   const next = applyAction(g, ui.targetFor(3));
@@ -68,11 +71,12 @@ test('双手枪响应可选左右，目标不受当前回合座位限制', () =>
 });
 
 test('电脑决策时不提供可操作手牌或射击按钮', () => {
-  const g = table([8, 1], [7, 1], [3, 1]);
+  const g = table([6, 1], [2, 1], [3, 1]);
   g.players[0].controller = 'hard';
   assert.equal(view(g).handFor(0, 0), undefined);
   assert.doesNotMatch(text(g), /data-command/);
-  const next = play(g, 'shoot', 1);
+  const next = play(g, 'touch', 1);
+  assert.equal(next.prompt.effect, 'single');
   assert.doesNotMatch(text(next), /data-command/);
 });
 
@@ -101,7 +105,9 @@ test('战斗记录和即时反馈覆盖伤害、治疗、破盾及淘汰', () =>
   assert.match(log.join(' '), /9 \+ 1 → 0.*手榴弹.*淘汰.*获胜/);
   assert.match(feedback(end.log, 1), /手榴弹 −3/);
   assert.match(feedback(play(table([4, 2], [5, 5]), 'touch', 1).log, 1), /破盾 ×2/);
-  assert.match(feedback(play(table([7, 2], [5, 2]), 'shoot', 1).log, 1), /挡住双弹射击/);
+  const shots = play(table([2, 2], [5, 2]), 'touch', 1);
+  assert.match(feedback(shots.log, 1), /挡住双弹射击.*双弹射击 −1/);
+  assert.match(shots.log.map(e => eventText(shots, e)).join(' '), /自动射击.*挡住.*第 1 发.*第 2 发击中/);
   assert.match(feedback(play(table([4, 2], [2, 2]), 'touch', 1).log, 0), /药酒 \+1/);
   assert.equal(ruleBook().match(/class="guide /g).length, 11);
 });

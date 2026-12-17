@@ -19,7 +19,6 @@ function describe(game, action) {
       const b = game.players[target].hands[targetHand].value;
       return `${side[hand]}手 ${a} 碰 ${label} ${side[targetHand]}手 ${b}`;
     }
-    case 'shoot': return `${side[hand]}手开枪攻击 ${label}`;
     case 'target': return `${effects[game.prompt.effect]}攻击 ${label}`;
     case 'ambush': return `${side[hand]}手对 ${label} 发动暗枪`;
     case 'skip': return '保留暗枪';
@@ -29,12 +28,13 @@ function describe(game, action) {
 function printEvent(e) {
   const actor = name(e.actor);
   const target = name(e.target);
+  const effect = effects[e.effect] + (e.shot ? `第 ${e.shot} 发` : '');
   switch (e.type) {
     case 'turn': console.log(`\n第 ${e.turn} 回合 · ${actor}`); break;
-    case 'add': console.log(`${actor} ${side[e.hand]}手由 ${e.before} 加 ${e.operand} 变为 ${e.value}`); break;
+    case 'add': console.log(`${actor} ${side[e.hand]}手由 ${e.before} 加 ${e.operand} 变为 ${e.value}${e.autoShot ? '，自动射击，弹药已用尽' : ''}`); break;
     case 'heal': console.log(`${actor} 回复 ${e.amount}，剩余 ${e.hp} 点生命`); break;
-    case 'damage': console.log(`${actor} 用${effects[e.effect]}命中 ${target}，扣除 ${e.amount}，剩余 ${e.hp} 点生命`); break;
-    case 'block': console.log(`${target} 的盾牌挡住了${effects[e.effect]}`); break;
+    case 'damage': console.log(`${actor} 用${effect}命中 ${target}，扣除 ${e.amount}，剩余 ${e.hp} 点生命`); break;
+    case 'block': console.log(`${target} 的盾牌挡住了${effect}`); break;
     case 'destroy': console.log(`钩子摧毁了 ${target} 的 ${e.shields.length} 面盾牌`); break;
     case 'eliminated': console.log(`${target} 淘汰`); break;
     case 'win': console.log(`\n${actor} 获胜！`); break;

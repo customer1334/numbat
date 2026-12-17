@@ -1,5 +1,5 @@
 import { RULES, CONTROLLERS, randomItem } from './config.js';
-import { newHand, ready, opponents, record, canShoot, hasGrenade, add, attack } from './rules.js';
+import { newHand, ready, opponents, record, add, attack } from './rules.js';
 
 function createPlayer({ name, controller = 'human' }, seat) {
   if (!CONTROLLERS.includes(controller)) throw new RangeError('未知的玩家类型');
@@ -55,7 +55,6 @@ export function legalActions(game) {
       for (const targetHand of [0, 1]) {
         actions.push({ ...base, type: 'touch', hand, target, targetHand });
       }
-      if (canShoot(h, hands[other])) actions.push({ ...base, type: 'shoot', hand, target });
     }
   });
   return actions;
@@ -85,13 +84,6 @@ function resolveTarget(game, target) {
   attack(game, { effect, actor, hand, target });
   if (game.winner !== null) return;
   if (effect === 'fist') return nextFist(game, hand + 1);
-  if (effect === 'grenade') return nextResponse(game, 0);
-  checkGrenade(game);
-}
-
-function checkGrenade(game) {
-  const { hands } = game.players[game.turn];
-  if (hasGrenade(hands)) return requestTarget(game, 'grenade', hands.findIndex(h => h.value === 0));
   nextResponse(game, 0);
 }
 
@@ -123,15 +115,9 @@ function execute(game, action) {
     const count = game.players.length;
     return nextResponse(game, (actor - game.turn + count) % count + 1);
   }
-  if (type === 'shoot') {
-    const ammo = game.players[actor].hands[1 - hand].value;
-    attack(game, { effect: ammo === 1 ? 'single' : 'double', actor, hand, target });
-    if (game.winner === null) nextResponse(game, 0);
-    return;
-  }
-  const effect = add(game, action);
-  if (effect) return requestTarget(game, effect, hand);
-  checkGrenade(game);
+  const pending = add(game, action);
+  if (pending) return requestTarget(game, pending.effect, pending.hand);
+  nextResponse(game, 0);
 }
 
 export function applyAction(game, input) {

@@ -8,7 +8,7 @@ export const RULES = Object.freeze({
   healing: 1,
   damage: Object.freeze({
     fist: 1, knife: 1, hook: 1, grenade: 3, ambush: 1,
-    single: 1, double: 2,
+    single: 1, double: 1, // 每发伤害
   }),
 });
 

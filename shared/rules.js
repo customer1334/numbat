@@ -23,37 +23,58 @@ export function hasGrenade(hands) {
   return hands.some(h => ready(h, 0)) && hands.some(h => ready(h, 1));
 }
 
+// 枪弹配对时立即耗弹。多人选敌只决定受击者，不再检查或扣除弹药。
+function triggerShot(hands) {
+  const hand = hands.findIndex((gun, i) => canShoot(gun, hands[1 - i]));
+  if (hand < 0) return;
+  const ammo = hands[1 - hand];
+  ammo.abilityUsed = true;
+  return { effect: ammo.value === 1 ? 'single' : 'double', hand };
+}
+
 // 只改动引擎为本次操作创建的副本。未改变数字时，完整保留原手牌状态。
 export function add(game, { actor, hand, target, targetHand }) {
   const player = game.players[actor];
   const before = player.hands[hand].value;
   const operand = game.players[target].hands[targetHand].value;
   const value = (before + operand) % RULES.modulus;
-  if (before !== value) player.hands[hand] = newHand(value);
-  record(game, 'add', { actor, hand, target, targetHand, before, operand, value });
-  if (before === value) return;
+  const event = { actor, hand, target, targetHand, before, operand, value };
+  if (before === value) return record(game, 'add', event);
+  const { hands } = player;
+  hands[hand] = newHand(value);
+  const shot = triggerShot(hands);
+  if (shot) event.autoShot = shot.effect;
+  record(game, 'add', event);
+  if (shot) return shot;
+  if (hasGrenade(hands)) return { effect: 'grenade', hand: hands.findIndex(h => h.value === 0) };
   if (value === 6) {
     const hp = player.hp;
     player.hp = Math.min(player.maxHp, hp + RULES.healing);
     record(game, 'heal', { actor, hand, amount: player.hp - hp, hp: player.hp });
   }
-  if (value === 3) return 'knife';
-  if (value === 9) return 'hook';
+  if (value === 3) return { effect: 'knife', hand };
+  if (value === 9) return { effect: 'hook', hand };
 }
 
-// 所有攻击共用一次结算。先消耗攻击资源，再处理盾牌、伤害和胜负。
+// 双弹锁定同一目标，每发独立检查盾牌、生命和胜负。
 export function attack(game, { effect, actor, hand, target }) {
   const source = game.players[actor];
-  const victim = game.players[target];
   const event = { actor, hand, target, effect };
   if (effect === 'grenade') {
     for (const component of source.hands) component.abilityUsed = true;
   } else if (effect === 'ambush') {
     source.hands[hand].abilityUsed = true;
-  } else if (effect === 'single' || effect === 'double') {
-    source.hands[1 - hand].abilityUsed = true;
+  } else if (effect === 'double') {
+    hit(game, { ...event, shot: 1 });
+    if (game.players[target].hp > 0) hit(game, { ...event, shot: 2 });
+    return;
   }
+  hit(game, event);
+}
 
+function hit(game, event) {
+  const { actor, target, effect } = event;
+  const victim = game.players[target];
   const shields = victim.hands.flatMap((h, i) => ready(h, 5) ? [i] : []);
   const power = RULES.damage[effect];
   if (effect !== 'grenade' && shields.length) {

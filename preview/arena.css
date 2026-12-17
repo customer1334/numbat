@@ -1,0 +1,65 @@
+:root {
+  color-scheme:dark;
+  --ground:#0b0e13; --ink:#f1f6fa; --muted:#9caabb; --line:#2a3440;
+  --panel:#11171f; --card:#19212c; --accent:#bcfa52; --alert:#ff8968;
+  --aqua:#67e4d6; --purple:#b9adff; --blue:#83c1ff; --yellow:#ffd075;
+  --font:Arial,"Microsoft YaHei",sans-serif; --radius:14px;
+}
+:root.light {
+  color-scheme:light;
+  --ground:#edf1f5; --ink:#132339; --muted:#526074; --line:#c5cfdc;
+  --panel:#fff; --card:#f0f4fa; --accent:#367107; --alert:#ba3c16;
+  --aqua:#007769; --purple:#693eae; --blue:#095bad; --yellow:#955400;
+}
+body {
+  font:14px var(--font); color:var(--ink);
+  background:radial-gradient(circle at 50% 50%,color-mix(in srgb,var(--aqua) 5%,transparent),transparent 55%),
+    radial-gradient(color-mix(in srgb,var(--line) 58%,transparent) .75px,transparent .9px) 50% 50% / 18px 18px var(--ground)
+}
+header,footer { background:var(--ground); color:var(--muted) }
+header { border-bottom:1px solid var(--line) }
+footer { border-top:1px solid var(--line); line-height:1.6 }
+footer b { color:var(--accent) }
+.brand { color:var(--ink); font:bold italic 22px Arial; letter-spacing:-1px }
+.brand i { width:25px; height:18px; background:repeating-linear-gradient(90deg,var(--accent) 0 6px,transparent 6px 9px); transform:skewX(-24deg); margin-right:9px }
+button,.seat { border:1px solid var(--line); border-radius:8px; background:var(--panel); color:var(--ink) }
+button { transition:border-color .15s }
+button:hover,button[aria-pressed=true] { border-color:var(--accent); color:var(--accent) }
+button:focus-visible { outline:2px solid var(--accent); outline-offset:3px }
+.seat { border-radius:var(--radius); box-shadow:0 10px 24px #0001; --team:var(--aqua) }
+.p0 { --team:var(--accent); border-color:var(--accent); box-shadow:0 0 32px color-mix(in srgb,var(--accent) 10%,transparent) }
+.p2 { --team:var(--blue) }
+.p3 { --team:var(--purple) }
+.seat.hit,.seat:hover:is(button) { border-color:var(--alert) }
+.player { font-size:16px; color:var(--ink) }
+small { color:var(--muted); font:bold 13px monospace }
+em { color:var(--team); font:600 12px var(--font) }
+.hit em,button.seat:hover em { color:var(--alert) }
+.hp i { background:var(--line); transform:skewX(-18deg) }
+.hp .filled { background:var(--team) }
+.hand { border-radius:calc(var(--radius) - 6px); background:linear-gradient(145deg,color-mix(in srgb,currentColor 8%,var(--card)),var(--card)); color:var(--ink) }
+.hand strong { font-family:Arial,sans-serif; font-weight:900; letter-spacing:-.06em; padding-right:.06em }
+.hand span { color:var(--ink); font-size:13px }
+.n0 { color:var(--accent) }
+.n1,.n2 { color:var(--yellow) }
+.n4 { color:var(--aqua) }
+.n5 { color:var(--blue) }
+.n7,.n8 { color:var(--purple) }
+.hand.spent { color:var(--muted); background:repeating-linear-gradient(135deg,var(--card) 0 6px,var(--panel) 6px 8px) }
+#event b { color:var(--muted); font:bold 12px monospace; letter-spacing:2px }
+#event svg,#event strong { color:var(--alert) }
+#event strong { font-size:13px }
+#event p { color:var(--muted) }
+.radar,.radar::before,.radar::after { border-radius:50%; border:1px solid var(--line) }
+.radar::before,.radar::after { content:""; position:absolute; inset:7%; border-style:dashed }
+.radar::after { inset:19%; border-style:solid }
+@media(max-width:740px) {
+  body,.hand span,em,small { font-size:12px }
+  .brand { font-size:17px }
+  .player { font-size:14px }
+  .radar { width:92vw }
+}
+@media(max-width:380px) {
+  .hand svg { display:none }
+  .player,small,em { font-size:11px }
+}

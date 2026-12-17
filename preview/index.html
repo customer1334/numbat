@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NUMBAT · 手榴弹回合预览</title>
+<link rel="stylesheet" href="table.css">
+<link rel="stylesheet" href="arena.css">
+<body>
+<script src="icons.js"></script>
+<header>
+  <div class="brand"><i aria-hidden="true"></i>NUMBAT</div>
+  <span class="subtitle">数字对战　/　回合预览</span>
+  <button id="theme" aria-pressed="false">浅色模式</button>
+  <button id="reset">重置场景</button>
+</header>
+<main>
+  <div class="radar" aria-hidden="true"></div>
+  <section id="event" aria-live="polite"></section>
+  <div id="seats"></div>
+</main>
+<footer><b>战斗记录</b><span id="log"></span></footer>
+<script src="scenario.js"></script>
+<script src="view.js"></script>
+</body>
+</html>

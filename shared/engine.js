@@ -135,6 +135,17 @@ function execute(game, action) {
 }
 
 export function applyAction(game, input) {
+  return runAction(game, input);
+}
+
+// 仅在真实对局需要回放时记录中间状态。电脑预测依旧只计算终局状态。
+export function traceAction(game, input) {
+  const frames = [];
+  const next = runAction(game, input, frames);
+  return { next, frames };
+}
+
+function runAction(game, input, frames) {
   const action = legalActions(game).find(candidate =>
     input && Object.keys(candidate).length === Object.keys(input).length &&
     Object.entries(candidate).every(([key, value]) => input[key] === value));
@@ -145,6 +156,8 @@ export function applyAction(game, input) {
       ...player, hands: player.hands.map(hand => ({ ...hand })),
     })),
   };
+  if (frames) next.frames = frames;
   execute(next, action);
+  if (frames) delete next.frames;
   return next;
 }

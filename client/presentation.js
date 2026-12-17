@@ -14,7 +14,7 @@ export const cards = [
   ['手枪', '可以发射 1。每回合结束时可打一次暗枪，造成 1 点伤害，不耗弹。暗枪后整把枪失效。', '暗枪可用'],
   ['钩子', '获得时任选一名存活对手，摧毁其全部可用盾牌。若该对手没有可用盾牌，则造成 1 点伤害。', '已结算'],
 ];
-const effects = { knife: '小刀', fist: '拳头', hook: '钩子', grenade: '手榴弹',
+export const effects = { knife: '小刀', fist: '拳头', hook: '钩子', grenade: '手榴弹',
   ambush: '暗枪', single: '单弹射击', double: '双弹射击' };
 const effectIcons = { knife: 3, fist: 0, hook: 9, grenade: 'grenade' };
 const spent = { 0: '已消耗', 1: '已用尽', 2: '已用尽', 5: '已破盾', 8: '已失效' };
@@ -95,7 +95,8 @@ function handCard(game, ui, seat, h, i) {
   const aiming = ui.targetFor(seat);
   const pending = seat === ui.actor && ui.phase === 'target' &&
     (game.prompt.effect === 'grenade' || game.prompt.hand === i);
-  const state = used ? spent[n] : pending ? '等待选敌' : status;
+  const state = used ? spent[n] : pending ? '等待选敌' :
+    ui.phase === 'playback' && ui.pendingHand === i && seat === ui.actor ? '发动中' : status;
   const action = target ? '触碰' : selected ? '已选' : state;
   const tag = aiming ? 'div' : 'button';
   const help = `${game.players[seat].name} ${i ? '右手' : '左手'} ${n} ${label}，${state}。${tip}`;

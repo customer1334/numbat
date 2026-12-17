@@ -11,7 +11,7 @@
 </head>
 <body>
   <header>
-    <div class="brand"><i></i>NUMBAT</div><span class="version">v0.2</span>
+    <div class="brand"><i></i>NUMBAT</div><span class="version">v0.2.1</span>
     <nav aria-label="游戏控制">
       <button id="home" hidden>开局设置</button>
       <button id="restart" hidden>重新开始</button>
@@ -41,8 +41,16 @@
       <div class="scope" aria-hidden="true"></div>
       <div id="seats"></div>
       <section id="prompt" aria-live="polite" aria-atomic="true"></section>
+      <canvas id="effects" aria-hidden="true"></canvas>
     </div>
-    <button id="history"><span id="latest"></span><b>战斗记录</b></button>
+    <div class="match-bar">
+      <button id="history"><span id="latest"></span><b>战斗记录</b></button>
+      <select id="pace" aria-label="对战速度" title="调整动画和电脑行动速度">
+        <option value="0.7">慢速</option>
+        <option value="1" selected>标准</option>
+        <option value="1.7">快速</option>
+      </select>
+    </div>
   </main>
   <dialog id="dialog" aria-labelledby="dialog-title">
     <div class="dialog-head"><h2 id="dialog-title"></h2><button id="close" aria-label="关闭"></button></div>

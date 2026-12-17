@@ -9,7 +9,9 @@ export function opponents(game, actor) {
 }
 
 export function record(game, type, details) {
-  game.log.push({ turn: game.turnNumber, type, ...details });
+  const event = { turn: game.turnNumber, type, ...details };
+  game.log.push(event);
+  game.frames?.push({ event, players: structuredClone(game.players) });
 }
 
 export function canShoot(gun, ammo) {
@@ -27,13 +29,13 @@ export function add(game, { actor, hand, target, targetHand }) {
   const before = player.hands[hand].value;
   const operand = game.players[target].hands[targetHand].value;
   const value = (before + operand) % RULES.modulus;
+  if (before !== value) player.hands[hand] = newHand(value);
   record(game, 'add', { actor, hand, target, targetHand, before, operand, value });
   if (before === value) return;
-  player.hands[hand] = newHand(value);
   if (value === 6) {
     const hp = player.hp;
     player.hp = Math.min(player.maxHp, hp + RULES.healing);
-    record(game, 'heal', { actor, amount: player.hp - hp, hp: player.hp });
+    record(game, 'heal', { actor, hand, amount: player.hp - hp, hp: player.hp });
   }
   if (value === 3) return 'knife';
   if (value === 9) return 'hook';

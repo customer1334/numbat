@@ -97,17 +97,25 @@ input::placeholder { color:var(--muted);opacity:1 }
 .guide b,.guide .icon { color:var(--tone) }
 .event-turn { color:var(--muted);font-size:13px }
 .feedback {
-  font-weight:700;border:1px solid var(--line); border-radius:10px;
-  color:var(--ink);background:var(--ground);box-shadow:0 6px 20px #0004;
-  pointer-events:none;animation:float-note 1.3s var(--ease) forwards;
+  font-weight:800;border:2px solid var(--result); border-radius:10px;
+  color:var(--result);background:var(--ground);box-shadow:0 6px 20px #0004;
+  pointer-events:none;animation:float-note .26s var(--ease) both;
 }
-.hit .feedback { color:var(--alert) }
-.hit .pair { animation:hit .32s var(--ease) }
+#field[data-scene] { --result:var(--accent) }
+#field[data-scene] .seat.damage,#field[data-scene] .seat.destroy { --result:var(--alert) }
+#field[data-scene] .seat.block { --result:var(--blue) }
+#field[data-stage="result"] #prompt p { font-size:16px;font-weight:700;color:var(--ink) }
+#field[data-stage="action"] .seat:not(.active,.recipient,:has(.operand)) { opacity:.55 }
+#field[data-scene] .origin,#field[data-scene] .operand { border-color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent) }
+#field[data-scene] .operand { border-color:var(--blue);box-shadow:inset 0 0 0 2px var(--blue) }
+#field[data-scene] .recipient { border-color:var(--alert);box-shadow:0 0 0 2px var(--alert) }
+#field[data-scene] .out.damage { opacity:1;filter:none }
+.damage .pair { animation:hit .32s var(--ease) }
+#field.paused * { animation-play-state:paused }
 @keyframes hit { 20%,60% { transform:translateX(-4px) } 40%,80% { transform:translateX(4px) } }
 @keyframes float-note {
-  from { opacity:0;transform:translate(-50%,10px) }
-  12%,80% { opacity:1;transform:translate(-50%,0) }
-  to { opacity:0;transform:translate(-50%,-12px) }
+  from { opacity:0;transform:translate(-50%,12px) scale(.8) }
+  to { opacity:1;transform:translate(-50%,0) }
 }
 @media(prefers-reduced-motion:reduce) {
   *,*:before,*:after { animation:none !important;transition:none !important }

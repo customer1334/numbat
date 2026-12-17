@@ -1,8 +1,10 @@
-import { createGame, legalActions, applyAction, restartGame } from '../shared/engine.js';
+import { createGame, legalActions, traceAction, restartGame } from '../shared/engine.js';
 import { chooseAction } from '../shared/ai.js';
 import { controls, escape, feedback, eventText, ruleBook, interaction, playerView, promptView } from './presentation.js';
 import { avatar, icon, illustration } from './art.js';
 import { unlockAudio, toggleSound, play } from './audio.js';
+import { caption, createClock, scenesFor, thinkTime } from './playback.js';
+import { drawScene } from './effects.js';
 
 const el = id => document.getElementById(id);
 const dialog = el('dialog');
@@ -10,8 +12,12 @@ let game = null;
 let selection = null;
 let ui;
 let actions;
-let cpuTimer;
-let resumeAt = 0;
+let playing = false;
+const clock = createClock({
+  request: fn => requestAnimationFrame(fn),
+  cancel: id => cancelAnimationFrame(id),
+  speed: () => Number(el('pace').value),
+});
 const roster = ['human', 'normal', 'normal', 'hard'].map(controller => ({ name: '', controller }));
 let count = 2;
 
@@ -75,10 +81,10 @@ el('count').onclick = e => {
 };
 
 function showMatch(next) {
-  clearTimeout(cpuTimer);
+  clock.stop();
+  stopPlayback();
   game = next;
   selection = null;
-  resumeAt = 0;
   el('lobby').hidden = !!game;
   for (const id of ['match', 'home', 'restart']) el(id).hidden = !game;
   if (game) {
@@ -96,13 +102,20 @@ el('setup').onsubmit = e => {
 };
 
 function showDialog(title, html) {
-  clearTimeout(cpuTimer);
+  clock.pause(true);
   el('dialog-title').textContent = title;
   el('content').innerHTML = html;
   dialog.showModal();
+  syncPause();
   el('content').scrollTop = 0;
 }
-dialog.onclose = () => scheduleComputer();
+function syncPause() {
+  const paused = dialog.open || document.hidden;
+  clock.pause(paused);
+  el('field').classList.toggle('paused', paused);
+}
+dialog.onclose = syncPause;
+document.addEventListener('visibilitychange', syncPause);
 el('close').onclick = () => dialog.close();
 dialog.onclick = e => {
   if (e.target === dialog) {
@@ -131,16 +144,7 @@ function confirmExit(home) {
 el('home').onclick = () => confirmExit(true);
 el('restart').onclick = () => confirmExit(false);
 
-function scheduleComputer() {
-  clearTimeout(cpuTimer);
-  if (!game?.prompt || ui.human || dialog.open || document.hidden) return;
-  cpuTimer = setTimeout(() => {
-    if (!dialog.open && !document.hidden) commit(chooseAction(game));
-  }, Math.max(820, resumeAt - performance.now()));
-}
-document.addEventListener('visibilitychange', scheduleComputer);
-
-function renderMatch(events = []) {
+function renderMatch() {
   actions = legalActions(game);
   ui = interaction(game, actions, selection);
   el('field').dataset.count = game.players.length;
@@ -148,29 +152,100 @@ function renderMatch(events = []) {
   el('prompt').innerHTML = promptView(game, ui, actions);
   const last = game.log.findLast(e => e.type !== 'turn');
   el('latest').textContent = last ? eventText(game, last) : '对战开始，' + game.players[game.turn].name + ' 先手';
-  game.players.forEach((_, i) => {
-    const note = feedback(events, i);
-    if (!note) return;
-    const seat = el('seats').children[i];
-    const message = document.createElement('div');
-    message.className = 'feedback';
-    message.textContent = note;
-    seat.append(message);
-    if (events.some(e => e.type === 'damage' && e.target === i)) seat.classList.add('hit');
-    setTimeout(() => message.remove(), 1300);
-  });
-  scheduleComputer();
+  if (game.prompt && !ui.human) {
+    clock.run(thinkTime[ui.phase], () => {}, () => commit(chooseAction(game)));
+  }
+}
+
+function stopPlayback() {
+  playing = false;
+  el('effects').width = 0;
+  el('seats').inert = false;
+  delete el('field').dataset.scene;
+  delete el('field').dataset.stage;
+}
+
+function showFrame(scene, landed) {
+  const { event: e, kind } = scene;
+  const field = el('field');
+  field.dataset.scene = kind;
+  field.dataset.stage = landed ? 'result' : 'action';
+  const pending = landed ? kind === 'add' && e.before !== e.value && [3, 6, 9].includes(e.value)
+    : ['knife', 'hook', 'heal'].includes(kind);
+  const locked = {
+    phase: 'playback', actor: e.actor, pendingHand: pending ? e.hand : undefined,
+    handFor: () => null, targetFor: () => null,
+  };
+  el('seats').innerHTML = game.players.map((p, i) => playerView(game, locked, p, i)).join('');
+  el('prompt').innerHTML = caption(scene, landed);
+  const seats = el('seats').children;
+  if (!landed) {
+    const actor = game.players[e.actor].name;
+    const target = game.players[e.target]?.name;
+    const label = el('prompt').querySelector('h2').textContent;
+    el('latest').textContent = kind === 'add'
+      ? `${actor} ${e.actor === e.target ? '组合自己的数字' : '触碰 ' + target}`
+      : target ? `${actor} 对 ${target} 发动${label}` : `${actor} 使用${label}`;
+    const hand = seats[e.actor].querySelectorAll('.card');
+    if (e.hand !== undefined) hand[e.hand].classList.add('origin');
+    if (['grenade', 'single', 'double'].includes(kind)) hand[1 - e.hand].classList.add('origin');
+    if (kind === 'add') seats[e.target].querySelectorAll('.card')[e.targetHand].classList.add('operand');
+    else if (e.target !== undefined) seats[e.target].classList.add('recipient');
+    return;
+  }
+  el('latest').textContent = eventText(game, e);
+  const seat = kind === 'add' || kind === 'heal' ? e.actor : e.target;
+  const note = feedback([e], seat);
+  if (!note) return;
+  const badge = document.createElement('div');
+  badge.className = 'feedback';
+  badge.textContent = note;
+  seats[seat].classList.add(e.type);
+  seats[seat].append(badge);
 }
 
 function commit(action) {
-  const previous = game;
-  game = applyAction(previous, action);
-  const events = game.log.slice(previous.log.length);
-  const cue = events.findLast(e => !['turn', 'skip', 'eliminated'].includes(e.type));
-  play(cue?.type === 'damage' && cue.effect === 'grenade' ? 'grenade' : cue?.type || 'select');
+  if (playing) return;
+  const { next, frames } = traceAction(game, action);
+  const scenes = scenesFor(frames);
   selection = null;
-  resumeAt = performance.now() + (events.some(e => e.type === 'damage') ? 1350 : 1000);
-  renderMatch(events);
+  playing = true;
+  el('seats').inert = true;
+  // 只公开已经播放到的日志与状态，避免下一回合的牌面或胜者提前出现。
+  const history = game.log.slice();
+  function advance() {
+    const scene = scenes.shift();
+    el('effects').width = 0;
+    if (!scene) {
+      stopPlayback();
+      game = next;
+      renderMatch();
+      return;
+    }
+    const { event, kind, windup, impact, duration } = scene;
+    while (next.log[history.length]?.type === 'turn') history.push(next.log[history.length]);
+    game = { ...game, log: history, turnNumber: event.turn };
+    let launched = false;
+    let landed = false;
+    if (impact) showFrame(scene, false);
+    function paint(time) {
+      if (!launched && time >= windup) {
+        launched = true;
+        if (event.effect && kind !== 'grenade') play(kind);
+      }
+      if (!landed && time >= impact) {
+        landed = true;
+        history.push(event);
+        game = { ...game, players: scene.players };
+        showFrame(scene, true);
+        play(kind === 'grenade' ? kind : event.type);
+      }
+      drawScene(el('effects'), scene, time);
+    }
+    if (!impact) paint(0);
+    clock.run(duration, paint, advance);
+  }
+  advance();
 }
 
 function select(next) {
@@ -181,7 +256,7 @@ function select(next) {
 
 el('seats').onclick = e => {
   const button = e.target.closest('button:enabled');
-  if (!button || !ui.human) return;
+  if (playing || !button || !ui.human) return;
   const seat = Number(button.closest('.seat').dataset.seat);
   const intent = button.hasAttribute('data-aim') ? ui.targetFor(seat) : ui.handFor(seat, Number(button.dataset.hand));
   if (intent?.type === 'select') {
@@ -190,7 +265,7 @@ el('seats').onclick = e => {
 };
 el('prompt').onclick = e => {
   const button = e.target.closest('[data-command]');
-  if (!button) return;
+  if (playing || !button) return;
   const [type, hand] = button.dataset.command.split('-');
   if (type === 'rematch') return showMatch(restartGame(game));
   if (type === 'setup') return showMatch(null);

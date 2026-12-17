@@ -48,7 +48,7 @@ export function legalActions(game) {
   }
   hands.forEach((h, hand) => {
     const other = 1 - hand;
-    if (h.value === 4) {
+    if (h.value === 4 || hands[other].value === 4) {
       actions.push({ ...base, type: 'touch', hand, target: actor, targetHand: other });
     }
     for (const target of targets) {

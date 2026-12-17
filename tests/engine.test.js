@@ -62,10 +62,31 @@ test('遍历 100 种加法，只更新发起手，目标数字保持不变', () 
   }
 });
 
-test('只允许 4 主动碰自己另一手，保留被碰手状态', () => {
+test('仅持有 4 时允许双向自碰，同一只手不能碰自己', () => {
+  for (let a = 0; a < 10; a++) for (let b = 0; b < 10; b++) {
+    const game = position([a, b], [4, 4]);
+    const self = options(game, 'touch').filter(action => action.target === 0);
+    assert.deepEqual(self.map(action => [action.hand, action.targetHand]),
+      a === 4 || b === 4 ? [[0, 1], [1, 0]] : []);
+    for (const action of self) {
+      const next = applyAction(game, action);
+      const expected = [a, b];
+      expected[action.hand] = (a + b) % 10;
+      assert.deepEqual(digits(next), expected);
+      assert.deepEqual(digits(next, 1), [4, 4]);
+    }
+  }
+  assert.throws(() => touch(position([2, 3], [4, 4]), 0, 0, 1), RangeError);
+});
+
+test('已用双弹碰己方 4 得到药酒并保留工具，反向碰则保留已用双弹', () => {
   const game = position([2, 4], [1, 1]);
   game.players[0].hands[0].abilityUsed = true;
-  assert.throws(() => touch(game, 0, 0, 1));
+  const reverse = touch(game, 0, 0, 1);
+  assert.deepEqual(digits(reverse), [6, 4]);
+  assert.deepEqual(used(reverse), [false, false]);
+  assert.equal(reverse.players[0].hp, 6);
+  assert.equal(reverse.turn, 1);
   assert.throws(() => touch(game, 1, 0, 1));
   const next = touch(game, 1, 0, 0);
   assert.deepEqual(digits(next), [2, 6]);

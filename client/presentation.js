@@ -6,7 +6,7 @@ export const cards = [
   ['子弹', '与可用的冲锋枪或手枪配对时自动发射，造成 1 点伤害，也可与拳头组成手榴弹。', '弹药可用'],
   ['双弹', '配合冲锋枪自动连射同一对手两发，每发 1 点伤害，一面盾牌只能挡一发。', '弹药可用'],
   ['小刀', '获得时任选一名对手，造成 1 点伤害。', '已结算'],
-  ['工具', '可以主动触碰自己的另一只手，也可以触碰对手。', '可自碰'],
+  ['工具', '只要一只手是 4，两手就能互碰。先选要改变的数字，再点另一只手。', '可自碰'],
   ['盾牌', '自动抵挡一次普通伤害，随后失效。挡住拳头时对出拳者造成 1 点反伤。', '护盾可用'],
   ['药酒', '获得时回复 1 点生命，最多 6 点。', '已结算'],
   ['冲锋枪', '自动发射另一手的可用子弹或双弹，武器可反复使用。', '可用 1 / 2'],
@@ -22,7 +22,7 @@ export const escape = s => String(s).replaceAll('&','&amp;').replaceAll('<','&lt
 
 export function ruleBook() {
   return `<p>每人以 5 点生命和两个 1 开局。每回合先结算拳头，再触碰一次并结算效果，最后按顺时针响应暗枪。最后一名存活玩家获胜。</p>
-    <p><b>触碰</b>　选自己的一张牌，再选对手的一张牌。两数相加取个位，只改自己的牌。例如 7 碰 6 得到 3，可用小刀攻击任意对手。</p>
+    <p><b>触碰</b>　先选自己的牌，再选对手的牌。手里有 4 时，也能点自己的另一张牌。两数相加取个位，只更新先选的牌。例如用自己的 2 碰自己的 4，2 变成 6 并触发药酒，4 保留。</p>
     <p><b>射击</b>　两手凑齐可用的 7 和 1、7 和 2 或 8 和 1 时自动射击，立即消耗弹药。若有多名对手，必须选一人。暗枪从当前回合玩家开始询问，每人每轮响应最多开一枪，也可跳过。</p>
     <p><b>碰 0 刷新</b>　触碰任何 0 都会重新获得主动手的数字。已用能力恢复，小刀、药酒和钩子再次生效，枪弹与手榴弹照常检查。被碰的 0 不变。</p>
     <p><b>拳头破盾</b>　每拳击破一面可用盾牌，出拳者立即扣 1 点生命，自己的盾牌保留。</p>
@@ -135,7 +135,8 @@ export function promptView(game, ui, actions) {
   }
   const player = escape(game.players[actor].name);
   let title = '选择自己的数字';
-  let hint = '再触碰对手的数字，加和取个位';
+  const canSelfTouch = actions.some(a => a.type === 'touch' && a.target === actor);
+  let hint = canSelfTouch ? '可自碰或碰对手，只更新先选的牌' : '再触碰对手的数字，加和取个位';
   let controls = '';
   if (phase === 'target') {
     const effect = game.prompt.effect;
@@ -158,9 +159,11 @@ export function promptView(game, ui, actions) {
     }
     controls += button('skip', '跳过');
   } else if (selection) {
-    const h = game.players[actor].hands[selection.hand];
+    const { hands } = game.players[actor];
+    const h = hands[selection.hand];
     title = '选择触碰目标';
-    hint = h.value === 4 ? '工具也可以触碰自己的另一只手' : `已选 ${h.value} · ${cards[h.value][0]}`;
+    hint = canSelfTouch ? `已选 ${h.value}，可碰自己的 ${hands[1 - selection.hand].value} 或对手的牌` :
+      `已选 ${h.value} · ${cards[h.value][0]}`;
   }
   if (selection) controls += button('cancel', '取消选择');
   if (!human) {

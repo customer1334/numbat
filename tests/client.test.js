@@ -28,6 +28,21 @@ test('触碰只能先选自己，工具可自碰，失效的手牌仍可用来�
   assert.ok(!view(next).targetFor(0));
 });
 
+test('先选另一手再点自己的 4 会自碰，保留 4 并触发钩子选敌', () => {
+  const g = table([4, 5], [2, 1], [5, 5]);
+  const ui = view(g, { type: 'touch', hand: 1 });
+  assert.match(text(g), /可自碰/);
+  assert.match(text(g, ui), /可碰自己的 4/);
+  assert.equal(ui.handFor(0, 1).type, 'select');
+  assert.equal(ui.handFor(1, 1).type, 'touch');
+  assert.equal(ui.handFor(0, 0).type, 'touch');
+  const next = applyAction(g, ui.handFor(0, 0));
+  assert.deepEqual(next.players[0].hands.map(h => h.value), [4, 9]);
+  assert.match(text(next), /钩子/);
+  assert.ok(!view(next).targetFor(0));
+  assert.equal(view(next).targetFor(2).type, 'target');
+});
+
 test('触碰对手获得钩子时，牌桌高亮所有合法目标，选敌后记录实际受击者', () => {
   const pending = play(table([4, 1], [5, 2], [1, 2]), 'touch', 1);
   const ui = view(pending);

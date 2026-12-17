@@ -69,6 +69,11 @@ function weapon(c, kind, gun, progress) {
     for (const y of [-12, -1, 10]) line(c, 9, y, 24, y, ink, 3);
     shape(c, 'M-13 9L-9 -5H1Q7 3 -2 5L-3 13', lime);
     line(c, -17, -12, -17, 13, ink, 3);
+  } else if (kind === 'reflect') {
+    // 蓝色盾片沿拳头来路弹回。
+    line(c, -42, 0, -10, 0, ice, 5);
+    shape(c, 'M-24 -18L20 0L-24 18L-12 0Z', ice);
+    line(c, -6, -6, 6, 0, white, 3);
   } else if (kind === 'hook') {
     shape(c, 'M-22 -7L4 -7Q36 -6 23 18Q7 35 -4 15L-11 22L-9 1L9 10L3 12Q15 20 16 7Q16 2 1 2H-22Z', ice);
     disc(c, -22, -3, 8, gold);
@@ -162,7 +167,7 @@ export function drawScene(canvas, scene, time) {
   };
   const add = kind === 'add';
   const from = add ? center(e.target, e.targetHand) : center(e.actor, e.hand);
-  const to = add || kind === 'heal' ? center(e.actor, e.hand) : center(e.target, e.shields?.[0]);
+  const to = add || kind === 'heal' ? center(e.actor, e.hand) : center(e.target, e.shields?.[0] ?? e.targetHand);
   const scale = bounds.width < 600 ? 0.7 : 1;
   c.lineCap = c.lineJoin = 'round';
   if (time >= impact) {
@@ -175,7 +180,7 @@ export function drawScene(canvas, scene, time) {
   const dy = to.y - from.y;
   const angle = Math.atan2(dy, dx);
   // 弧线绕过中央文字。手榴弹的抛物线比其他武器高。
-  const lift = gun || kind === 'hook' || kind === 'fist' ? 0 : kind === 'grenade' ? 1.15 : 0.85;
+  const lift = gun || ['hook', 'fist', 'reflect'].includes(kind) ? 0 : kind === 'grenade' ? 1.15 : 0.85;
   const vertical = Math.abs(dy) > Math.abs(dx);
   const bendX = vertical ? Math.min(210, bounds.width * 0.4, Math.abs(dy) * 0.64) *
     (from.x + to.x > bounds.width ? -1 : 1) : 0;
@@ -184,7 +189,7 @@ export function drawScene(canvas, scene, time) {
     x: from.x + dx * t + bendX * 4 * t * (1 - t) * lift,
     y: from.y + dy * t + bendY * 4 * t * (1 - t) * lift,
   });
-  const tone = add || kind === 'heal' ? lime : gun ? gold : coral;
+  const tone = add || kind === 'heal' ? lime : gun ? gold : kind === 'reflect' ? ice : coral;
   const tangent = t => Math.atan2(dy + bendY * 4 * (1 - 2 * t) * lift, dx + bendX * 4 * (1 - 2 * t) * lift);
   if (kind !== 'heal') {
     c.save();
@@ -221,7 +226,7 @@ export function drawScene(canvas, scene, time) {
     line(c, from.x, from.y, head.x, head.y, ink, 5);
     line(c, from.x, from.y, head.x, head.y, ice, 2);
   }
-  const rotation = { knife: tangent(p) + pi / 4 * (1 - p), fist: angle, hook: angle,
+  const rotation = { knife: tangent(p) + pi / 4 * (1 - p), fist: angle, reflect: angle, hook: angle,
     grenade: p * 2 * pi, heal: -p * 0.45 }[kind] || 0;
   at(c, point(p), rotation, zoom, () => {
     if (!add && p < 0.18) {

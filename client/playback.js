@@ -7,6 +7,7 @@ const durations = {
   add: [320, 490, 820], heal: [160, 350, 900], skip: [0, 0, 850],
   single: [450, 410, 1050], double: [300, 350, 850], ambush: [560, 410, 1050],
   knife: [370, 480, 980], fist: [360, 410, 960], hook: [390, 550, 1050],
+  reflect: [180, 360, 950],
   grenade: [460, 780, 1300], eliminated: [0, 0, 1100], win: [0, 0, 1150],
 };
 
@@ -32,7 +33,7 @@ export function caption(scene, landed) {
   if (kind === 'add') {
     title = `${e.before} + ${e.operand} → ${landed ? e.value : '?'}`;
     subject = e.target === e.actor ? from + ' · 自碰' : from + ' 触碰 ' + to;
-    detail = landed ? (e.before === e.value ? '数字不变' : '获得' + cards[e.value][0]) :
+    detail = landed ? (e.refreshed ? cards[e.value][0] + '已刷新' : '获得' + cards[e.value][0]) :
       (e.hand ? '右手' : '左手') + '相加，取个位';
     if (landed && e.autoShot) detail += ' · 自动射击';
   } else if (kind === 'skip') {
@@ -47,14 +48,15 @@ export function caption(scene, landed) {
     title = '已淘汰';
   } else {
     subject = from + ' → ' + to;
-    const weapon = gun ? hand.value : { knife: 3, fist: 0, hook: 9, grenade: 'grenade' }[kind];
+    const weapon = gun ? hand.value : { knife: 3, fist: 0, reflect: 5, hook: 9, grenade: 'grenade' }[kind];
     title = icon(weapon) + (gun && kind !== 'ambush' ? cards[weapon][0] + '射击' : title);
     if (e.shot) title += ` · 第 ${e.shot} 发`;
     if (landed) {
       detail = e.type === 'damage' ? `命中 · 扣除 ${e.amount} 点生命` : feedback([e], e.target);
     } else {
       detail = { double: '双弹连射', single: '一发子弹', ambush: '不耗弹，手枪失效',
-        grenade: '无视盾牌', fist: e.hand ? '右拳' : '左拳', knife: '挥刀', hook: '抛钩' }[kind];
+        grenade: '无视盾牌', fist: e.hand ? '右拳' : '左拳', reflect: '拳头击破盾牌，反伤出拳者',
+        knife: '挥刀', hook: '抛钩' }[kind];
     }
   }
   return `<em>第 ${e.turn} 回合　/　${subject}</em><h2>${title}</h2>${detail ? '<p>' + detail + '</p>' : ''}`;

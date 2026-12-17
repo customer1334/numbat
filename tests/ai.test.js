@@ -61,6 +61,18 @@ test('普通和困难电脑会凑齐双弹，再选择能破盾击杀的对手',
   }
 });
 
+test('普通和困难电脑只剩 1 点生命时会避开破盾反伤', () => {
+  for (const controller of ['normal', 'hard']) {
+    const g = createGame({ seats: [{}, { controller }, {}] });
+    g.players[0].hands[0].value = 5;
+    g.players[1].hands[0].value = 0;
+    g.players[1].hp = 1;
+    const pending = applyAction(g, legalActions(g)[0]);
+    assert.equal(pending.prompt.effect, 'fist');
+    assert.equal(chooseAction(pending, () => 0).target, 2);
+  }
+});
+
 for (const controller of ['easy', 'normal', 'hard', 'mixed']) {
   test(`${controller} 电脑对局覆盖 2～4 人，验证每次操作与最终胜者`, () => {
     const phases = new Set();

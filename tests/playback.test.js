@@ -33,14 +33,30 @@ test('获得小刀再命中，出手前不扣血，结果停留后才可交接',
   assert.ok(scenes[1].duration - scenes[1].impact >= 900);
 });
 
-test('双拳在下一回合逐拳显示，第一拳破盾，第二拳扣血', () => {
+test('第一拳破盾后单独播放反伤，第二拳才扣对方生命', () => {
   const scenes = run(duel([5, 2], [0, 0]));
-  assert.deepEqual(scenes.map(s => s.kind), ['add', 'fist', 'fist']);
-  assert.deepEqual(scenes.map(s => s.event.turn), [1, 2, 2]);
-  assert.deepEqual(scenes.map(s => s.players[0].hands[0].abilityUsed), [false, true, true]);
-  assert.deepEqual(scenes.map(s => s.players[0].hp), [5, 5, 4]);
+  assert.deepEqual(scenes.map(s => s.kind), ['add', 'fist', 'reflect', 'fist']);
+  assert.deepEqual(scenes.map(s => s.event.turn), [1, 2, 2, 2]);
+  assert.deepEqual(scenes.map(s => s.players[0].hands[0].abilityUsed), [false, true, true, true]);
+  assert.deepEqual(scenes.map(s => s.players[0].hp), [5, 5, 5, 4]);
+  assert.deepEqual(scenes.map(s => s.players[1].hp), [5, 5, 4, 4]);
   assert.match(caption(scenes[1], true), /挡住/);
-  assert.match(caption(scenes[2], false), /右拳/);
+  assert.match(caption(scenes[2], true), /玩家 1 → 玩家 2.*盾牌反伤.*扣除 1/);
+  assert.match(caption(scenes[3], false), /右拳/);
+});
+
+test('碰 0 先显示刷新，再依次展示药酒或自动双弹', () => {
+  const heal = duel([6, 4], [0, 4]);
+  heal.players[1].hands[0].abilityUsed = true;
+  const [add, healed] = run(heal);
+  assert.match(caption(add, true), /药酒已刷新/);
+  assert.equal(healed.kind, 'heal');
+  const gun = duel([2, 7], [0, 4]);
+  gun.players[0].hands[0].abilityUsed = true;
+  gun.players[1].hands[0].abilityUsed = true;
+  const scenes = run(gun);
+  assert.deepEqual(scenes.map(s => s.kind), ['add', 'double', 'double']);
+  assert.match(caption(scenes[0], true), /双弹已刷新.*自动射击/);
 });
 
 test('双弹依次播放，碰数时已耗弹，首发破盾后次发才扣血', () => {

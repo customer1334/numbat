@@ -5,7 +5,7 @@ import { chooseAction } from '../shared/ai.js';
 import { CONTROLLERS } from '../shared/config.js';
 
 const effects = {
-  knife: '小刀', fist: '拳头', hook: '钩子', grenade: '手榴弹',
+  knife: '小刀', fist: '拳头', reflect: '盾牌反伤', hook: '钩子', grenade: '手榴弹',
   ambush: '暗枪', single: '单弹射击', double: '双弹射击',
 };
 const side = ['左', '右'];
@@ -31,7 +31,7 @@ function printEvent(e) {
   const effect = effects[e.effect] + (e.shot ? `第 ${e.shot} 发` : '');
   switch (e.type) {
     case 'turn': console.log(`\n第 ${e.turn} 回合 · ${actor}`); break;
-    case 'add': console.log(`${actor} ${side[e.hand]}手由 ${e.before} 加 ${e.operand} 变为 ${e.value}${e.autoShot ? '，自动射击，弹药已用尽' : ''}`); break;
+    case 'add': console.log(`${actor} ${side[e.hand]}手由 ${e.before} 加 ${e.operand} 变为 ${e.value}${e.refreshed ? '，能力已刷新' : ''}${e.autoShot ? '，自动射击，弹药已用尽' : ''}`); break;
     case 'heal': console.log(`${actor} 回复 ${e.amount}，剩余 ${e.hp} 点生命`); break;
     case 'damage': console.log(`${actor} 用${effect}命中 ${target}，扣除 ${e.amount}，剩余 ${e.hp} 点生命`); break;
     case 'block': console.log(`${target} 的盾牌挡住了${effect}`); break;

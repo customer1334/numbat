@@ -32,15 +32,15 @@ function triggerShot(hands) {
   return { effect: ammo.value === 1 ? 'single' : 'double', hand };
 }
 
-// 只改动引擎为本次操作创建的副本。未改变数字时，完整保留原手牌状态。
+// 每次触碰都重新获得主动手的数字，包括加零。被碰的手不刷新。
 export function add(game, { actor, hand, target, targetHand }) {
   const player = game.players[actor];
   const before = player.hands[hand].value;
   const operand = game.players[target].hands[targetHand].value;
   const value = (before + operand) % RULES.modulus;
   const event = { actor, hand, target, targetHand, before, operand, value };
-  if (before === value) return record(game, 'add', event);
   const { hands } = player;
+  if (operand === 0) event.refreshed = true;
   hands[hand] = newHand(value);
   const shot = triggerShot(hands);
   if (shot) event.autoShot = shot.effect;
@@ -76,14 +76,23 @@ function hit(game, event) {
   const { actor, target, effect } = event;
   const victim = game.players[target];
   const shields = victim.hands.flatMap((h, i) => ready(h, 5) ? [i] : []);
-  const power = RULES.damage[effect];
   if (effect !== 'grenade' && shields.length) {
     const broken = effect === 'hook' ? shields : shields.slice(0, 1);
     for (const index of broken) victim.hands[index].abilityUsed = true;
     record(game, effect === 'hook' ? 'destroy' : 'block', { ...event, shields: broken });
+    if (effect === 'fist') {
+      // 反伤直接扣生命，保留出拳者自己的盾牌。
+      damage(game, { effect: 'reflect', actor: target, hand: broken[0], target: actor, targetHand: event.hand });
+    }
     return;
   }
+  damage(game, event);
+}
 
+function damage(game, event) {
+  const { actor, target, effect } = event;
+  const victim = game.players[target];
+  const power = RULES.damage[effect];
   const amount = Math.min(victim.hp, power);
   victim.hp -= amount;
   record(game, 'damage', { ...event, power, amount, hp: victim.hp });

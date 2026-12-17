@@ -170,7 +170,7 @@ function showFrame(scene, landed) {
   const field = el('field');
   field.dataset.scene = kind;
   field.dataset.stage = landed ? 'result' : 'action';
-  const pending = landed ? kind === 'add' && e.before !== e.value && [3, 6, 9].includes(e.value)
+  const pending = landed ? kind === 'add' && [3, 6, 9].includes(e.value)
     : ['knife', 'hook', 'heal'].includes(kind);
   const locked = {
     phase: 'playback', actor: e.actor, pendingHand: pending ? e.hand : undefined,

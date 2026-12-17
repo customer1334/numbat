@@ -73,15 +73,60 @@ test('只允许 4 主动碰自己另一手，保留被碰手状态', () => {
   assert.equal(next.players[0].hp, 6);
 });
 
-test('加零不刷新已用的 0、1、2、5、8，也不重复触发 3、6、9', () => {
-  for (const digit of [0, 1, 2, 3, 5, 6, 8, 9]) {
-    const game = position([digit, 7], [0, 5]);
+test('每个数字碰已用的 0 都重新获得，只刷新发起手，手枪立即可响应', () => {
+  for (let digit = 0; digit < 10; digit++) {
+    const game = position([digit, 5], [0, 4]);
     game.players[1].hands[0].abilityUsed = true;
-    const spent = ![3, 6, 9].includes(digit);
-    game.players[0].hands[0].abilityUsed = spent;
+    game.players[0].hands[0].abilityUsed = [0, 1, 2, 5, 8].includes(digit);
+    game.players[0].hands[1].abilityUsed = true;
     const next = touch(game);
-    assert.deepEqual(next.players, game.players);
-    assert.deepEqual(next.log.map(e => e.type), ['turn', 'add', 'turn']);
+    assert.deepEqual(digits(next), [digit, 5]);
+    assert.deepEqual(used(next), [false, true]);
+    assert.deepEqual(used(next, 1), [true, false]);
+    assert.equal(events(next, 'add')[0].refreshed, true);
+    assert.equal(next.prompt.phase, digit === 8 ? 'response' : 'main');
+    assert.deepEqual(hp(next), [digit === 6 ? 6 : 5, [3, 9].includes(digit) ? 4 : 5]);
+  }
+});
+
+test('小刀和钩子碰 0 后可另选目标，钩子仍可破双盾', () => {
+  for (const digit of [3, 9]) {
+    const pending = touch(position([digit, 4], [0, 2], [5, 5]));
+    assert.equal(pending.prompt.effect, digit === 3 ? 'knife' : 'hook');
+    const next = aim(pending, 2);
+    assert.deepEqual(used(next, 2), [true, digit === 9]);
+    assert.deepEqual(used(next, 1), [false, false]);
+    assert.equal(events(next, 'damage').length, 0);
+  }
+});
+
+test('碰 0 恢复子弹或手枪后立即射击，发射后弹药再次耗尽', () => {
+  for (const [pair, hand] of [[[7, 2], 1], [[8, 1], 0], [[8, 1], 1]]) {
+    const game = position(pair, [0, 4]);
+    game.players[0].hands[hand].abilityUsed = true;
+    game.players[1].hands[0].abilityUsed = true;
+    const next = touch(game, hand);
+    assert.deepEqual(used(next), [false, true]);
+    assert.deepEqual(hp(next), [5, 5 - pair[1]]);
+    assert.equal(events(next, 'add')[0].autoShot, pair[1] === 2 ? 'double' : 'single');
+    assert.equal(next.prompt.phase, pair[0] === 8 ? 'response' : 'main');
+  }
+});
+
+test('引爆过的 0 和 1 分别碰 0 才能再炸，刷新拳头不会立刻出拳', () => {
+  for (const first of [0, 1]) {
+    const game = position([0, 1], [0, 4]);
+    for (const h of game.players[0].hands) h.abilityUsed = true;
+    game.players[1].hands[0].abilityUsed = true;
+    const one = touch(game, first);
+    assert.deepEqual(used(one), [first !== 0, first !== 1]);
+    assert.deepEqual(hp(one), [5, 5]);
+    const back = touch(one, 1, 0);
+    assert.deepEqual(hp(back), [5, first === 0 ? 4 : 5]);
+    const both = touch(back, 1 - first);
+    assert.deepEqual(used(both), [true, true]);
+    assert.equal(events(both, 'damage').at(-1).effect, 'grenade');
+    assert.deepEqual(hp(both), [5, first === 0 ? 1 : 2]);
   }
 });
 
@@ -350,14 +395,51 @@ test('双拳分两次选敌，可打同一人或不同人，旧指令不能重�
   assert.deepEqual(aim(second, 0).prompt, { phase: 'main', actor: 1 });
 });
 
-test('双拳各消耗一面盾，已失效的拳头跳过', () => {
+test('双拳各破一面盾并逐次反伤，已失效的拳头跳过', () => {
   const game = position([5, 5], [0, 0]);
   const both = touch(game);
   assert.deepEqual(used(both), [true, true]);
-  assert.deepEqual(hp(both), [5, 5]);
+  assert.deepEqual(hp(both), [5, 3]);
   assert.equal(events(both, 'block').length, 2);
+  assert.deepEqual(events(both, 'damage').map(e => [e.effect, e.hand, e.targetHand]),
+    [['reflect', 0, 0], ['reflect', 1, 1]]);
   game.players[1].hands[0].abilityUsed = true;
   assert.deepEqual(used(touch(game)), [true, false]);
+  assert.deepEqual(hp(touch(game)), [5, 4]);
+});
+
+test('拳头破盾反伤穿过自己的盾，打已破盾牌没有反伤', () => {
+  const game = position([2, 5], [0, 5]);
+  const next = touch(game);
+  assert.deepEqual(hp(next), [5, 4]);
+  assert.deepEqual(used(next, 1), [false, false]);
+  assert.deepEqual(used(next), [false, true]);
+  game.players[0].hands[1].abilityUsed = true;
+  assert.deepEqual(hp(touch(game)), [4, 5]);
+});
+
+test('首拳反伤致死，双人局直接结算持盾者获胜，不再出第二拳', () => {
+  const game = position([5, 5], [0, 0]);
+  game.players[1].hp = 1;
+  const end = touch(game);
+  assert.deepEqual(used(end), [true, false]);
+  assert.equal(end.winner, 0);
+  assert.equal(end.prompt, null);
+  assert.deepEqual(end.log.slice(-4).map(e => e.type), ['block', 'damage', 'eliminated', 'win']);
+  assert.equal(events(end, 'eliminated')[0].target, 1);
+});
+
+test('多人局首拳反伤淘汰后跳过余拳和主行动，继续暗枪和顺时针交接', () => {
+  const game = position([5, 5], [0, 0], [8, 4]);
+  game.players[1].hp = 1;
+  const first = act(touch(game), 'skip');
+  const after = aim(first, 0);
+  assert.deepEqual(hp(after), [5, 0, 5]);
+  assert.deepEqual(after.prompt, { phase: 'response', actor: 2 });
+  assert.deepEqual(options(after, 'ambush').map(a => a.target), [0]);
+  const next = act(after, 'skip');
+  assert.deepEqual(next.prompt, { phase: 'main', actor: 2 });
+  assert.equal(next.turnNumber, 3);
 });
 
 test('首拳淘汰后第二拳自动锁定唯一对手，已决胜则立即停止', () => {

@@ -83,7 +83,8 @@ function resolveTarget(game, target) {
   const { effect, actor, hand } = game.prompt;
   attack(game, { effect, actor, hand, target });
   if (game.winner !== null) return;
-  if (effect === 'fist') return nextFist(game, hand + 1);
+  // 反伤淘汰出拳者后，跳过其余拳头和触碰，仍按原座次处理暗枪。
+  if (effect === 'fist' && game.players[actor].hp > 0) return nextFist(game, hand + 1);
   nextResponse(game, 0);
 }
 

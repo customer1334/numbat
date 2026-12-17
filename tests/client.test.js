@@ -28,6 +28,18 @@ test('触碰只能先选自己，工具可自碰，失效的手牌仍可用来�
   assert.ok(!view(next).targetFor(0));
 });
 
+test('触碰对手获得钩子时，牌桌高亮所有合法目标，选敌后记录实际受击者', () => {
+  const pending = play(table([4, 1], [5, 2], [1, 2]), 'touch', 1);
+  const ui = view(pending);
+  assert.match(text(pending), /钩子 · 选择对手/);
+  assert.ok(!ui.targetFor(0));
+  assert.equal(ui.targetFor(1).target, 1);
+  const next = applyAction(pending, ui.targetFor(2));
+  const damage = next.log.find(e => e.type === 'damage');
+  assert.match(eventText(next, damage), /钩子击中 玩家 3/);
+  assert.equal(next.players[1].hands[0].abilityUsed, false);
+});
+
 test('射击只在有枪有弹时出现，瞄准以后只允许选存活对手', () => {
   const g = table([2, 7], [2, 1], [3, 5], [4, 2]);
   g.players[1].hp = 0;

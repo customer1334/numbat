@@ -99,16 +99,30 @@ test('小刀允许另选目标，药酒回复不超过 6', () => {
   assert.equal(touch(game).players[0].hp, 6);
 });
 
-test('钩子锁定被触碰者，摧毁全部可用盾牌，无盾时扣血', () => {
-  const game = position([4, 2], [5, 5], [5, 1]);
-  const broken = touch(game);
-  assert.deepEqual(used(broken, 1), [true, true]);
-  assert.deepEqual(used(broken, 2), [false, false]);
-  assert.deepEqual(digits(broken, 1), [5, 5]);
-  assert.deepEqual(hp(broken), [5, 5, 5]);
+test('触碰甲得到钩子可改选乙破双盾或丙扣血，结算前不影响甲', () => {
+  const hook = touch(position([4, 2], [5, 1], [5, 5], [1, 2]));
+  assert.equal(hook.prompt.effect, 'hook');
+  assert.deepEqual(options(hook, 'target').map(a => a.target), [1, 2, 3]);
+  assert.throws(() => aim(hook, 0));
+  assert.throws(() => act(hook, 'skip'));
+  assert.deepEqual(used(hook, 1), [false, false]);
+  assert.deepEqual(used(aim(hook, 1), 1), [true, false]);
+  const broken = aim(hook, 2);
+  assert.deepEqual(used(broken, 1), [false, false]);
+  assert.deepEqual(used(broken, 2), [true, true]);
+  assert.deepEqual(digits(broken, 2), [5, 5]);
+  assert.deepEqual(hp(broken), [5, 5, 5, 5]);
   assert.equal(broken.turn, 1);
+  const hit = aim(hook, 3);
+  assert.deepEqual(hp(hit), [5, 5, 5, 4]);
+  assert.deepEqual(used(hit, 1), [false, false]);
+});
+
+test('钩子忽略淘汰者，只有一名对手时自动结算，破损盾牌不挡伤害', () => {
+  const game = position([4, 2], [5, 5], [5, 1]);
+  game.players[2].hp = 0;
   for (const hand of game.players[1].hands) hand.abilityUsed = true;
-  assert.deepEqual(hp(touch(game)), [5, 4, 5]);
+  assert.deepEqual(hp(touch(game)), [5, 4, 0]);
 });
 
 test('工具组合得到钩子时自由选敌', () => {

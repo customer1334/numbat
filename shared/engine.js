@@ -73,13 +73,11 @@ function nextFist(game, from) {
   game.prompt = { phase: 'main', actor };
 }
 
-function requestTarget(game, effect, hand, fixedTarget) {
+function requestTarget(game, effect, hand) {
   const actor = game.turn;
   const targets = opponents(game, actor);
   game.prompt = { phase: 'target', actor, effect, hand };
-  if (fixedTarget !== undefined || targets.length === 1) {
-    resolveTarget(game, fixedTarget ?? targets[0]);
-  }
+  if (targets.length === 1) resolveTarget(game, targets[0]);
 }
 
 function resolveTarget(game, target) {
@@ -132,10 +130,7 @@ function execute(game, action) {
     return;
   }
   const effect = add(game, action);
-  if (effect) {
-    const fixed = effect === 'hook' && target !== actor ? target : undefined;
-    return requestTarget(game, effect, hand, fixed);
-  }
+  if (effect) return requestTarget(game, effect, hand);
   checkGrenade(game);
 }
 
